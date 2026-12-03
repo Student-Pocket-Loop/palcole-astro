@@ -136,6 +136,25 @@
     border: 0;
 }
 
+.auth-message.success {
+    color: #218344;
+}
+
+.auth-message.error {
+    color: #c62828;
+}
+
+.auth-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.auth-button:disabled:hover {
+    background-color: var(--auth-primary);
+    color: var(--auth-light);
+    border-color: transparent;
+}
+
 @media (max-width: 768px) {
     .auth-title {
         margin-bottom: 35px;

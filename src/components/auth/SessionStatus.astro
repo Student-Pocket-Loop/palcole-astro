@@ -1,0 +1,139 @@
+
+<div id="session-status" class="session-status">
+
+    <p id="session-message">Comprobando sesión...</p>
+
+    <div id="session-user" hidden>
+        <h2 id="session-username"></h2>
+
+        <p id="session-email"></p>
+
+        <button id="logout-button" type="button">
+            Cerrar sesión
+        </button>
+    </div>
+
+    <a id="login-link" href="/auth" hidden>
+        Iniciar sesión
+    </a>
+
+    <button id="retry-session" type="button" hidden>
+        Reintentar
+    </button>
+
+    <button id="clear-session" type="button" hidden>
+        Cerrar sesión
+    </button>
+</div>
+
+<script>
+    import {
+        getCurrentUser,
+        getSession,
+        logout
+    } from "../../services/tokenService";
+
+    const message = document.getElementById("session-message");
+    const userPanel = document.getElementById("session-user");
+    const username = document.getElementById("session-username");
+    const email = document.getElementById("session-email");
+    const loginLink = document.getElementById("login-link");
+    const logoutButton = document.getElementById("logout-button");
+    const retryButton = document.getElementById("retry-session");
+    const clearButton = document.getElementById("clear-session");
+
+    async function showSession() {
+        if (
+            !message ||
+            !userPanel ||
+            !username ||
+            !email ||
+            !loginLink ||
+            !retryButton ||
+            !clearButton
+        ) return;
+
+        userPanel.hidden = true;
+        loginLink.hidden = true;
+        retryButton.hidden = true;
+        clearButton.hidden = true;
+
+        message.textContent = "Comprobando sesión...";
+
+        try {
+            const user = await getCurrentUser();
+
+            if (!user) {
+                message.textContent = "No has iniciado sesión.";
+                loginLink.hidden = false;
+                return;
+            }
+
+            message.textContent = "Sesión iniciada correctamente";
+
+            username.textContent = `¡Bienvenido, ${user.username}!`;
+            email.textContent = user.email;
+
+            userPanel.hidden = false;
+
+        } catch {
+            if (!getSession()) {
+                message.textContent =
+                    "Tu sesión ha caducado. Vuelve a iniciar sesión.";
+
+                loginLink.hidden = false;
+            } else {
+                message.textContent =
+                    "No se ha podido comprobar tu sesión.";
+
+                retryButton.hidden = false;
+                clearButton.hidden = false;
+            }
+        }
+    }
+
+    logoutButton?.addEventListener("click", logout);
+
+    clearButton?.addEventListener("click", logout);
+
+    retryButton?.addEventListener("click", showSession);
+
+    showSession();
+</script>
+
+<style>
+    .session-status {
+        max-width: 450px;
+        margin: 60px auto;
+        padding: 30px;
+        background-color: #f2f8f8;
+        color: #007a78;
+        font-family: "Poppins", Arial, sans-serif;
+        text-align: center;
+        border-radius: 20px;
+    }
+
+    button,
+    a {
+        display: inline-block;
+        padding: 12px 25px;
+        background-color: #007a78;
+        color: #e5f1f1;
+        border: 1px solid #007a78;
+        border-radius: 30px;
+        font-family: inherit;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 0.2s, color 0.2s;
+    }
+
+    button:hover,
+    a:hover {
+        background-color: #f2f8f8;
+        color: #007a78;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+</style>

@@ -1,17 +1,17 @@
 <h1 class="auth-title">INICIAR SESIÓN</h1>
 
 <form id="login-form" class="auth-form" method="post">
-    <label for="email" class="sr-only">
-        E-mail
+    <label for="login-username" class="sr-only">
+        Nombre de usuario
     </label>
 
     <input
-        type="email"
-        id="email"
-        name="email"
+        type="text"
+        id="login-username"
+        name="username"
         class="auth-input"
-        placeholder="E-mail"
-        autocomplete="email"
+        placeholder="Nombre de usuario"
+        autocomplete="username"
         required
     />
 
@@ -45,21 +45,84 @@
 <p id="login-message" class="auth-message" role="status"></p>
 
 <script>
-    const form = document.querySelector("#login-form");
-    const message = document.querySelector("#login-message");
-    const forgotPassword = document.querySelector("#forgot-password");
+    import {
+        login,
+        getErrorMessage
+    } from "../../services/authService";
 
-    form?.addEventListener("submit", (event) => {
+    import {
+        saveSession
+    } from "../../services/tokenService";
+
+    const form = document.querySelector<HTMLFormElement>(
+        "#login-form"
+    );
+
+    const message = document.querySelector("#login-message");
+
+    const forgotPassword = document.querySelector(
+        "#forgot-password"
+    );
+
+    const submitButton = form?.querySelector<HTMLButtonElement>(
+        'button[type="submit"]'
+    );
+
+    form?.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        if (message) {
-            message.textContent =
-                "La autenticación todavía no está conectada.";
+        if (!form || !message || !submitButton) return;
+
+        if (submitButton.disabled) return;
+
+        const formData = new FormData(form);
+
+        const username = String(
+            formData.get("username") || ""
+        ).trim();
+
+        const password = String(
+            formData.get("password") || ""
+        );
+
+        message.classList.remove("success", "error");
+        message.textContent = "";
+
+        if (!username || !password) {
+            message.textContent = "Rellena todos los campos.";
+            message.classList.add("error");
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Iniciando sesión...";
+
+        try {
+            const tokens = await login({
+                username,
+                password
+            });
+
+            saveSession(tokens);
+
+            form.reset();
+
+            window.location.replace("/");
+
+        } catch (error) {
+            message.textContent = getErrorMessage(error);
+            message.classList.add("error");
+
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Iniciar sesión";
         }
     });
 
     forgotPassword?.addEventListener("click", () => {
         if (message) {
+            message.classList.remove("success", "error");
+
             message.textContent =
                 "La recuperación de contraseña todavía no está disponible.";
         }

@@ -1,17 +1,17 @@
 <h1 class="auth-title">Crear cuenta</h1>
 
 <form id="register-form" class="auth-form" method="post">
-    <label for="register-name" class="sr-only">
-        Nombre
+    <label for="register-username" class="sr-only">
+        Nombre de usuario
     </label>
 
     <input
         type="text"
-        id="register-name"
-        name="name"
+        id="register-username"
+        name="username"
         class="auth-input"
-        placeholder="Nombre"
-        autocomplete="name"
+        placeholder="Nombre de usuario"
+        autocomplete="username"
         required
     />
 
@@ -40,6 +40,7 @@
         class="auth-input"
         placeholder="Contraseña"
         autocomplete="new-password"
+        minlength="8"
         required
     />
 
@@ -54,6 +55,7 @@
         class="auth-input"
         placeholder="Verificar contraseña"
         autocomplete="new-password"
+        minlength="8"
         required
     />
 
@@ -65,6 +67,11 @@
 <p id="register-message" class="auth-message" role="status"></p>
 
 <script>
+    import {
+        register,
+        getErrorMessage
+    } from "../../services/authService";
+
     const form = document.querySelector<HTMLFormElement>(
         "#register-form"
     );
@@ -78,6 +85,10 @@
     );
 
     const message = document.querySelector("#register-message");
+
+    const submitButton = form?.querySelector<HTMLButtonElement>(
+        'button[type="submit"]'
+    );
 
     function validatePasswords() {
         if (!password || !confirmPassword) return;
@@ -95,16 +106,87 @@
 
     confirmPassword?.addEventListener("input", validatePasswords);
 
-    form?.addEventListener("submit", (event) => {
+    form?.addEventListener("submit", async (event) => {
         event.preventDefault();
+
+        if (!form || !message || !submitButton) return;
+
+        if (submitButton.disabled) return;
 
         validatePasswords();
 
         if (!form.reportValidity()) return;
 
-        if (message) {
-            message.textContent =
-                "El registro todavía no está conectado.";
+        const formData = new FormData(form);
+
+        const username = String(
+            formData.get("username") || ""
+        ).trim();
+
+        const email = String(
+            formData.get("email") || ""
+        ).trim();
+
+        const passwordValue = String(
+            formData.get("password") || ""
+        );
+
+        message.classList.remove("success", "error");
+        message.textContent = "";
+
+        if (!username || !email || !passwordValue) {
+            message.textContent = "Rellena todos los campos.";
+            message.classList.add("error");
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Creando cuenta...";
+
+        try {
+            await register({
+                username,
+                email,
+                password: passwordValue
+            });
+
+            form.reset();
+            confirmPassword?.setCustomValidity("");
+
+            const loginUsername =
+                document.querySelector<HTMLInputElement>(
+                    "#login-username"
+                );
+
+            const loginMessage =
+                document.querySelector("#login-message");
+
+            const authScreen =
+                document.getElementById("auth-screen");
+
+            if (loginUsername) {
+                loginUsername.value = username;
+            }
+
+            if (authScreen?.dataset.mode === "register") {
+                document.getElementById("toggle-auth")?.click();
+            }
+
+            if (loginMessage) {
+                loginMessage.textContent =
+                    "Cuenta creada correctamente. Ya puedes iniciar sesión.";
+
+                loginMessage.classList.remove("error");
+                loginMessage.classList.add("success");
+            }
+
+        } catch (error) {
+            message.textContent = getErrorMessage(error);
+            message.classList.add("error");
+
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Crear cuenta";
         }
     });
 </script>
