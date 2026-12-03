@@ -1,0 +1,214 @@
+---
+interface Props {
+    active?: "inicio" | "favoritos" | "vender" | "buzon" | "promociones";
+    profileHref?: string;
+}
+
+const {
+    active = "inicio",
+    profileHref = "/auth"
+} = Astro.props;
+
+const navItems = [
+    { key: "inicio", label: "Inicio", href: "/" },
+    { key: "favoritos", label: "Favoritos", href: "/favorites" },
+    { key: "vender", label: "Vender", href: "/sell" },
+    { key: "buzon", label: "Buzón", href: "/inbox" },
+    { key: "promociones", label: "Promociones", href: "/promotions" }
+];
+---
+
+<header class="navbar-wrapper">
+    <div class="navbar-inner">
+        <a
+            href="/"
+            class="navbar-brand"
+            aria-label="Ir al inicio de PalCole"
+        >
+            <img
+                src="/images/logo.png"
+                alt="Logo de PalCole"
+                class="navbar-logo"
+            />
+        </a>
+
+        <div class="navbar-actions">
+            <nav class="navbar-menu" aria-label="Navegación principal">
+                {
+                    navItems.map((item) => (
+                        <a
+                            href={item.href}
+                            class:list={[
+                                "navbar-link",
+                                { active: active === item.key }
+                            ]}
+                        >
+                            {item.label}
+                        </a>
+                    ))
+                }
+            </nav>
+
+            <a
+                href={profileHref}
+                class="navbar-profile"
+                aria-label="Ir al perfil"
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    class="profile-icon"
+                >
+                    <path
+                        d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.314 0-6 2.239-6 5v1h12v-1c0-2.761-2.686-5-6-5Z"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+                </svg>
+            </a>
+        </div>
+    </div>
+</header>
+
+
+<style>
+    .navbar-wrapper,
+    .navbar-wrapper * {
+        box-sizing: border-box;
+    }
+
+    .navbar-wrapper {
+        width: 100%;
+        background-color: transparent;
+        padding: 20px 5.5%;
+        font-family: Arial, sans-serif;
+    }
+
+    .navbar-inner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        gap: 20px;
+    }
+
+    .navbar-brand {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+        text-decoration: none;
+    }
+
+    .navbar-logo {
+        display: block;
+        width: 64px;
+        height: 48px;
+        object-fit: contain;
+    }
+
+    .navbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .navbar-menu {
+        display: flex;
+        align-items: center;
+        padding: 4px;
+        gap: 0;
+        border-radius: 999px;
+        background-color: #bffbd9;
+    }
+
+    .navbar-link {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 12px 21px;
+        border-radius: 999px;
+        color: #172e36;
+        font-size: 14px;
+        font-weight: 400;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 0.2s;
+    }
+
+    .navbar-link:hover {
+        background-color: #a7e3bf;
+    }
+
+    .navbar-link.active {
+        background-color: #92cdaa;
+    }
+
+    .navbar-profile {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-shrink: 0;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background-color: #bffbd9;
+        color: #071d12;
+        text-decoration: none;
+        transition: background-color 0.2s;
+    }
+
+    .navbar-profile:hover {
+        background-color: #92cdaa;
+    }
+
+    .profile-icon {
+        width: 22px;
+        height: 22px;
+    }
+
+    @media (max-width: 768px) {
+        .navbar-wrapper {
+            padding: 16px 4%;
+        }
+
+        .navbar-inner {
+            flex-wrap: wrap;
+        }
+
+        .navbar-actions {
+            flex: 1;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .navbar-menu {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .navbar-link {
+            padding: 10px 14px;
+            font-size: 13px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .navbar-inner {
+            flex-direction: column;
+        }
+
+        .navbar-actions {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .navbar-menu {
+            max-width: 100%;
+        }
+    }
+</style>
+
