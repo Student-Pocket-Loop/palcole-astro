@@ -1,0 +1,51 @@
+<section class="delivery-note" aria-label="Información de entrega">
+	<img src="/images/location.png" alt="" />
+	<div>
+		<h2>Entrega en el centro educativo</h2>
+		<p id="deliveryText">Entrega en persona en el centro educativo.</p>
+	</div>
+</section>
+
+<style>
+	.delivery-note {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 12px;
+		border-radius: 8px;
+		background: var(--color-mint);
+	}
+
+	.delivery-note > img {
+		width: 18px;
+		height: 18px;
+		object-fit: contain;
+	}
+
+	.delivery-note h2 {
+		margin: 0 0 3px;
+		font-size: 12px;
+		font-weight: 600;
+	}
+
+	.delivery-note p {
+		margin: 0;
+		font-size: 10px;
+		line-height: 1.4;
+	}
+
+	@media (min-width: 621px) and (max-width: 760px) {
+		.delivery-note {
+			gap: 7px;
+			padding: 9px;
+		}
+
+		.delivery-note h2 {
+			font-size: 9px;
+		}
+
+		.delivery-note p {
+			font-size: 7px;
+		}
+	}
+</style>
