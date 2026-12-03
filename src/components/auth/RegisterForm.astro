@@ -1,0 +1,126 @@
+<h1 class="auth-title">Crear cuenta</h1>
+
+<form id="register-form" class="auth-form" method="post">
+    <label for="name" class="sr-only">
+        Nombre
+    </label>
+
+    <input
+        type="text"
+        id="name"
+        name="name"
+        class="auth-input"
+        placeholder="Nombre"
+        autocomplete="name"
+        required
+    />
+
+    <label for="email" class="sr-only">
+        E-mail
+    </label>
+
+    <input
+        type="email"
+        id="email"
+        name="email"
+        class="auth-input"
+        placeholder="E-mail"
+        autocomplete="email"
+        required
+    />
+
+    <label for="password" class="sr-only">
+        Contraseña
+    </label>
+
+    <input
+        type="password"
+        id="password"
+        name="password"
+        class="auth-input"
+        placeholder="Contraseña"
+        autocomplete="new-password"
+        required
+    />
+
+    <label for="confirm-password" class="sr-only">
+        Verificar contraseña
+    </label>
+
+    <input
+        type="password"
+        id="confirm-password"
+        name="confirmPassword"
+        class="auth-input"
+        placeholder="Verificar contraseña"
+        autocomplete="new-password"
+        required
+    />
+
+    <button type="submit" class="auth-button">
+        Crear cuenta
+    </button>
+</form>
+
+<p id="register-message" class="auth-message" role="status"></p>
+
+<script>
+    const form = document.querySelector<HTMLFormElement>(
+        "#register-form"
+    );
+
+    const password = document.querySelector<HTMLInputElement>(
+        "#password"
+    );
+
+    const confirmPassword = document.querySelector<HTMLInputElement>(
+        "#confirm-password"
+    );
+
+    const message = document.querySelector("#register-message");
+
+    function validatePasswords() {
+        if (!password || !confirmPassword) return;
+
+        if (password.value !== confirmPassword.value) {
+            confirmPassword.setCustomValidity(
+                "Las contraseñas no coinciden."
+            );
+        } else {
+            confirmPassword.setCustomValidity("");
+        }
+    }
+
+    password?.addEventListener("input", validatePasswords);
+
+    confirmPassword?.addEventListener("input", validatePasswords);
+
+    form?.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        validatePasswords();
+
+        if (!form.reportValidity()) return;
+
+        if (message) {
+            message.textContent =
+                "El registro todavía no está conectado.";
+        }
+    });
+</script>
+
+<style>
+    .auth-title {
+        margin-bottom: 45px;
+    }
+
+    .auth-form .auth-button {
+        margin-top: 15px;
+    }
+
+    @media (max-width: 768px) {
+        .auth-title {
+            margin-bottom: 30px;
+        }
+    }
+</style>

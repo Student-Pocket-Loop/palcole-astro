@@ -1,0 +1,15 @@
+---
+import AuthLayout from "../layouts/AuthLayout.astro";
+import RegisterForm from "../components/auth/RegisterForm.astro";
+---
+
+<AuthLayout
+    title="Crear cuenta | PalCole"
+    panelTitle="¿Ya tienes una cuenta?"
+    panelText="Inicia sesión con tu email y contraseña"
+    buttonText="Iniciar sesión"
+    buttonLink="/login"
+    reverse={true}
+>
+    <RegisterForm />
+</AuthLayout>
