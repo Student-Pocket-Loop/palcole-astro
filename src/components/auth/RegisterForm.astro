@@ -1,13 +1,13 @@
 <h1 class="auth-title">Crear cuenta</h1>
 
 <form id="register-form" class="auth-form" method="post">
-    <label for="name" class="sr-only">
+    <label for="register-name" class="sr-only">
         Nombre
     </label>
 
     <input
         type="text"
-        id="name"
+        id="register-name"
         name="name"
         class="auth-input"
         placeholder="Nombre"
@@ -15,13 +15,13 @@
         required
     />
 
-    <label for="email" class="sr-only">
+    <label for="register-email" class="sr-only">
         E-mail
     </label>
 
     <input
         type="email"
-        id="email"
+        id="register-email"
         name="email"
         class="auth-input"
         placeholder="E-mail"
@@ -29,13 +29,13 @@
         required
     />
 
-    <label for="password" class="sr-only">
+    <label for="register-password" class="sr-only">
         Contraseña
     </label>
 
     <input
         type="password"
-        id="password"
+        id="register-password"
         name="password"
         class="auth-input"
         placeholder="Contraseña"
@@ -43,13 +43,13 @@
         required
     />
 
-    <label for="confirm-password" class="sr-only">
+    <label for="register-confirm-password" class="sr-only">
         Verificar contraseña
     </label>
 
     <input
         type="password"
-        id="confirm-password"
+        id="register-confirm-password"
         name="confirmPassword"
         class="auth-input"
         placeholder="Verificar contraseña"
@@ -70,11 +70,11 @@
     );
 
     const password = document.querySelector<HTMLInputElement>(
-        "#password"
+        "#register-password"
     );
 
     const confirmPassword = document.querySelector<HTMLInputElement>(
-        "#confirm-password"
+        "#register-confirm-password"
     );
 
     const message = document.querySelector("#register-message");
