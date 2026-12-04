@@ -1,0 +1,57 @@
+.catalog-page,
+.catalog-page * {
+    box-sizing: border-box;
+}
+
+.catalog-page {
+    --catalog-background: #ecfdf3;
+    --catalog-primary: #489463;
+    --catalog-primary-hover: #33764a;
+    --catalog-light: #bffbd9;
+    --catalog-border: #bedfcd;
+    --catalog-text: #172e36;
+    --catalog-secondary-text: #426d51;
+
+    width: 100%;
+    padding: 25px 1.2% 60px;
+
+    color: var(--catalog-text);
+    font-family: "Poppins", Arial, sans-serif;
+}
+
+/* Cuadrícula compartida de productos */
+
+.catalog-page .product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: clamp(24px, 5vw, 75px);
+
+    width: 100%;
+}
+
+.catalog-page [hidden] {
+    display: none !important;
+}
+
+/* Tablets */
+
+@media (max-width: 1024px) {
+    .catalog-page .product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 25px;
+    }
+}
+
+/* Móviles */
+
+@media (max-width: 560px) {
+    .catalog-page {
+        padding: 15px 0 35px;
+    }
+
+    .catalog-page .product-grid {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+}

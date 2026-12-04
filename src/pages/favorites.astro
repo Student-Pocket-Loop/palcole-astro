@@ -1,0 +1,953 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+import ProductCard from "../components/market/ProductCard.astro";
+import "../styles/catalog.css";
+---
+
+<MainLayout
+    title="Mis favoritos | PalCole"
+    active="favoritos"
+    background="#ecfdf3"
+>
+    <section class="favorites catalog-page">
+
+        <div class="favorites-heading">
+
+            <h1>Mis favoritos</h1>
+
+            <p id="favorites-count">
+                Cargando favoritos...
+            </p>
+
+        </div>
+
+        <div class="favorites-toolbar">
+
+            <div
+                class="favorites-tabs"
+                role="group"
+                aria-label="Tipo de favorito"
+            >
+                <button
+                    type="button"
+                    class="favorites-tab active"
+                    id="products-tab"
+                    aria-pressed="true"
+                >
+                    Productos
+                </button>
+
+                <button
+                    type="button"
+                    class="favorites-tab"
+                    id="promotions-tab"
+                    aria-pressed="false"
+                >
+                    Promociones
+                </button>
+            </div>
+
+            <select
+                id="favorites-sort"
+                class="favorites-sort"
+                aria-label="Ordenar favoritos"
+            >
+                <option value="recent">
+                    Ordenar: Más recientes
+                </option>
+
+                <option value="oldest">
+                    Más antiguos
+                </option>
+
+                <option value="price-asc">
+                    Precio: menor a mayor
+                </option>
+
+                <option value="price-desc">
+                    Precio: mayor a menor
+                </option>
+            </select>
+
+        </div>
+
+        <p
+            id="favorites-error"
+            class="favorites-error"
+            role="alert"
+            hidden
+        ></p>
+
+        <div
+            id="favorites-loading"
+            class="favorites-loading"
+            role="status"
+        >
+            <span class="loading-spinner"></span>
+
+            <p>Cargando tus favoritos...</p>
+        </div>
+
+        <div
+            id="favorites-empty"
+            class="favorites-empty"
+            hidden
+        >
+
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            >
+                <path
+                    d="M20.84 4.61
+                       a5.5 5.5 0 0 0-7.78 0
+                       L12 5.67l-1.06-1.06
+                       a5.5 5.5 0 0 0-7.78 7.78
+                       L12 21.23l8.84-8.84
+                       a5.5 5.5 0 0 0 0-7.78Z"
+                />
+            </svg>
+
+            <h2 id="empty-title">
+                Todavía no tienes favoritos
+            </h2>
+
+            <p id="empty-description">
+                Guarda los productos que más te gusten.
+            </p>
+
+            <a href="/market" id="explore-market">
+                Explorar mercado
+            </a>
+
+        </div>
+
+        <button
+            type="button"
+            id="retry-favorites"
+            class="retry-button"
+            hidden
+        >
+            Reintentar
+        </button>
+
+        <div
+            id="favorites-grid"
+            class="product-grid"
+            aria-label="Elementos guardados"
+            aria-busy="true"
+        ></div>
+
+        <ProductCard />
+
+    </section>
+</MainLayout>
+
+<script>
+    import type {
+        AcademicItem
+    } from "../types/market";
+
+    import type {
+        Promotion,
+        FavoritesTab,
+        FavoritesSort
+    } from "../types/favorites";
+
+    import {
+        getFavoriteProducts,
+        getFavoritePromotions,
+        removeFavoritePromotion
+    } from "../services/favoritesService";
+
+    import {
+        removeFavorite
+    } from "../services/marketService";
+
+    import { ApiError } from "../services/authService";
+
+    import {
+        requireUser
+    } from "../services/tokenService";
+
+    import {
+        createProductCard
+    } from "../utils/productCard";
+
+    function getElement<T extends HTMLElement>(
+        id: string
+    ): T {
+        const element = document.getElementById(id);
+
+        if (!element) {
+            throw new Error(
+                `No se encontró el elemento ${id}`
+            );
+        }
+
+        return element as T;
+    }
+
+    const grid =
+        getElement<HTMLDivElement>("favorites-grid");
+
+    const template =
+        getElement<HTMLTemplateElement>("product-card-template");
+
+    const productsTab =
+        getElement<HTMLButtonElement>("products-tab");
+
+    const promotionsTab =
+        getElement<HTMLButtonElement>("promotions-tab");
+
+    const sortSelect =
+        getElement<HTMLSelectElement>("favorites-sort");
+
+    const count = getElement("favorites-count");
+    const loading = getElement("favorites-loading");
+    const empty = getElement("favorites-empty");
+    const emptyTitle = getElement("empty-title");
+    const emptyDescription = getElement("empty-description");
+    const errorMessage = getElement("favorites-error");
+
+    const exploreMarket =
+        getElement<HTMLAnchorElement>("explore-market");
+
+    const retryButton =
+        getElement<HTMLButtonElement>("retry-favorites");
+
+    let userId: number;
+
+    let products: AcademicItem[] | null = null;
+    let promotions: Promotion[] | null = null;
+
+    let activeTab: FavoritesTab = "products";
+    let activeSort: FavoritesSort = "recent";
+
+    let isLoading = true;
+
+    let productsError = "";
+    let promotionsError = "";
+
+    const pendingRemovals = new Set<string>();
+
+    const currencyFormatter = new Intl.NumberFormat("es-ES", {
+        style: "currency",
+        currency: "EUR"
+    });
+
+    function showError(message: string) {
+        errorMessage.textContent = message;
+        errorMessage.hidden = !message;
+    }
+
+    function updateTabs() {
+        productsTab.textContent =
+            products === null
+                ? "Productos"
+                : `Productos (${products.length})`;
+
+        promotionsTab.textContent =
+            promotions === null
+                ? "Promociones"
+                : `Promociones (${promotions.length})`;
+
+        productsTab.classList.toggle(
+            "active",
+            activeTab === "products"
+        );
+
+        promotionsTab.classList.toggle(
+            "active",
+            activeTab === "promotions"
+        );
+
+        productsTab.setAttribute(
+            "aria-pressed",
+            String(activeTab === "products")
+        );
+
+        promotionsTab.setAttribute(
+            "aria-pressed",
+            String(activeTab === "promotions")
+        );
+    }
+
+    function sortItems<T>(
+        items: T[],
+        getDate: (item: T) => string,
+        getPrice: (item: T) => number | null
+    ): T[] {
+
+        return [...items].sort((a, b) => {
+            switch (activeSort) {
+                case "price-asc":
+                case "price-desc": {
+                    const priceA = getPrice(a);
+                    const priceB = getPrice(b);
+
+                    if (priceA === null && priceB === null) {
+                        return 0;
+                    }
+
+                    if (priceA === null) return 1;
+                    if (priceB === null) return -1;
+
+                    return activeSort === "price-asc"
+                        ? priceA - priceB
+                        : priceB - priceA;
+                }
+
+                case "oldest":
+                    return (
+                        (Date.parse(getDate(a)) || 0) -
+                        (Date.parse(getDate(b)) || 0)
+                    );
+
+                default:
+                    return (
+                        (Date.parse(getDate(b)) || 0) -
+                        (Date.parse(getDate(a)) || 0)
+                    );
+            }
+        });
+    }
+
+    function configureRemoveButton(
+        button: HTMLButtonElement,
+        type: FavoritesTab,
+        id: number
+    ) {
+        const key = `${type}-${id}`;
+
+        button.setAttribute("aria-pressed", "true");
+        button.setAttribute(
+            "aria-label",
+            "Quitar de favoritos"
+        );
+
+        button.disabled = pendingRemovals.has(key);
+
+        button.addEventListener("click", async () => {
+            if (pendingRemovals.has(key)) return;
+
+            pendingRemovals.add(key);
+
+            button.disabled = true;
+
+            showError("");
+
+            try {
+                try {
+                    if (type === "products") {
+                        await removeFavorite(userId, id);
+                    } else {
+                        await removeFavoritePromotion(userId, id);
+                    }
+
+                } catch (error) {
+                    // Si ya no existe, el resultado deseado
+                    // también se ha alcanzado.
+                    if (
+                        !(error instanceof ApiError) ||
+                        error.status !== 404
+                    ) {
+                        throw error;
+                    }
+                }
+
+                if (type === "products" && products) {
+                    products = products.filter(
+                        (item) => item.itemId !== id
+                    );
+                }
+
+                if (type === "promotions" && promotions) {
+                    promotions = promotions.filter(
+                        (promotion) =>
+                            promotion.promotionId !== id
+                    );
+                }
+
+                renderFavorites();
+
+            } catch {
+                showError(
+                    "No se ha podido eliminar el favorito."
+                );
+
+            } finally {
+                pendingRemovals.delete(key);
+
+                const currentButton =
+                    grid.querySelector<HTMLButtonElement>(
+                        `[data-favorite-key="${key}"]`
+                    );
+
+                if (currentButton) {
+                    currentButton.disabled = false;
+                }
+
+                button.disabled = false;
+            }
+        });
+
+        button.dataset.favoriteKey = key;
+    }
+
+    function renderProduct(item: AcademicItem) {
+        const card = createProductCard(
+            item,
+            template
+        );
+
+        const favoriteButton =
+            card.querySelector<HTMLButtonElement>(
+                ".favorite-button"
+            )!;
+
+        configureRemoveButton(
+            favoriteButton,
+            "products",
+            item.itemId
+        );
+
+        grid.append(card);
+    }
+
+    function renderPromotion(promotion: Promotion) {
+        const fragment =
+            template.content.cloneNode(true) as DocumentFragment;
+
+        const card =
+            fragment.querySelector<HTMLElement>(".product-card")!;
+
+        card.classList.add("promotion-card");
+
+        card.querySelector(".product-title")!
+            .textContent = promotion.title;
+
+        card.querySelector(".product-price")!
+            .textContent =
+                promotion.discountPrice === null
+                    ? "Consultar promoción"
+                    : currencyFormatter.format(
+                        promotion.discountPrice
+                    );
+
+        const imageFallback =
+            card.querySelector<HTMLElement>(".image-fallback")!;
+
+        imageFallback.replaceChildren();
+
+        const discount = document.createElement("span");
+
+        discount.className = "promotion-discount";
+
+        discount.textContent =
+            promotion.discountPercentage !== null
+                ? `-${promotion.discountPercentage}%`
+                : "%";
+
+        imageFallback.append(discount);
+
+        const status =
+            card.querySelector<HTMLElement>(".product-status")!;
+
+        const details = [
+            promotion.description
+        ];
+
+        if (promotion.promoCode) {
+            details.push(
+                `Código: ${promotion.promoCode}`
+            );
+        }
+
+        if (promotion.endDate) {
+            details.push(
+                `Hasta: ${promotion.endDate}`
+            );
+        }
+
+        status.textContent = details.filter(Boolean).join(" · ");
+        status.hidden = false;
+
+        const purchaseButton =
+            card.querySelector<HTMLAnchorElement>(
+                ".product-button"
+            )!;
+
+        // La página de promociones todavía no está
+        // integrada en develop.
+        purchaseButton.hidden = true;
+
+        const favoriteButton =
+            card.querySelector<HTMLButtonElement>(
+                ".favorite-button"
+            )!;
+
+        configureRemoveButton(
+            favoriteButton,
+            "promotions",
+            promotion.promotionId
+        );
+
+        grid.append(card);
+    }
+
+    function renderFavorites() {
+        updateTabs();
+
+        grid.replaceChildren();
+
+        loading.hidden = !isLoading;
+        empty.hidden = true;
+        retryButton.hidden = true;
+
+        grid.setAttribute(
+            "aria-busy",
+            String(isLoading)
+        );
+
+        if (isLoading) {
+            count.textContent = "Cargando favoritos...";
+            return;
+        }
+
+        const currentError =
+            activeTab === "products"
+                ? productsError
+                : promotionsError;
+
+        if (currentError) {
+            showError(currentError);
+
+            count.textContent =
+                "No se han podido cargar los favoritos.";
+
+            retryButton.hidden = false;
+
+            return;
+        }
+
+        if (activeTab === "products") {
+            if (products === null) return;
+
+            count.textContent =
+                products.length === 1
+                    ? "1 producto guardado"
+                    : `${products.length} productos guardados`;
+
+            if (products.length === 0) {
+                emptyTitle.textContent =
+                    "Todavía no tienes productos favoritos";
+
+                emptyDescription.textContent =
+                    "Guarda los productos que más te gusten.";
+
+                exploreMarket.hidden = false;
+                empty.hidden = false;
+
+                return;
+            }
+
+            const sortedProducts = sortItems(
+                products,
+                (item) => item.publishedAt,
+                (item) => item.price
+            );
+
+            sortedProducts.forEach(renderProduct);
+
+        } else {
+            if (promotions === null) return;
+
+            count.textContent =
+                promotions.length === 1
+                    ? "1 promoción guardada"
+                    : `${promotions.length} promociones guardadas`;
+
+            if (promotions.length === 0) {
+                emptyTitle.textContent =
+                    "Todavía no tienes promociones favoritas";
+
+                emptyDescription.textContent =
+                    "Aquí aparecerán tus promociones guardadas.";
+
+                exploreMarket.hidden = true;
+                empty.hidden = false;
+
+                return;
+            }
+
+            const sortedPromotions = sortItems(
+                promotions,
+                (promotion) => promotion.startDate,
+                (promotion) => promotion.discountPrice
+            );
+
+            sortedPromotions.forEach(renderPromotion);
+        }
+    }
+
+    async function loadFavorites() {
+        isLoading = true;
+
+        productsError = "";
+        promotionsError = "";
+
+        showError("");
+
+        renderFavorites();
+
+        try {
+            const user = await requireUser();
+
+            if (!user) return;
+
+            userId = user.userId;
+
+            const results = await Promise.allSettled([
+                getFavoriteProducts(userId),
+                getFavoritePromotions(userId)
+            ]);
+
+            const productsResult = results[0];
+            const promotionsResult = results[1];
+
+            if (productsResult.status === "fulfilled") {
+                products = productsResult.value;
+            } else {
+                products = null;
+
+                productsError =
+                    "No se han podido cargar tus productos favoritos.";
+            }
+
+            if (promotionsResult.status === "fulfilled") {
+                promotions = promotionsResult.value;
+            } else {
+                promotions = null;
+
+                promotionsError =
+                    "No se han podido cargar tus promociones favoritas.";
+            }
+
+        } catch {
+            products = null;
+            promotions = null;
+
+            productsError =
+                "No se ha podido comprobar tu sesión.";
+
+            promotionsError = productsError;
+
+        } finally {
+            isLoading = false;
+
+            renderFavorites();
+        }
+    }
+
+    productsTab.addEventListener("click", () => {
+        activeTab = "products";
+
+        showError("");
+        renderFavorites();
+    });
+
+    promotionsTab.addEventListener("click", () => {
+        activeTab = "promotions";
+
+        showError("");
+        renderFavorites();
+    });
+
+    sortSelect.addEventListener("change", () => {
+        activeSort = sortSelect.value as FavoritesSort;
+
+        showError("");
+        renderFavorites();
+    });
+
+    retryButton.addEventListener("click", () => {
+        void loadFavorites();
+    });
+
+    void loadFavorites();
+</script>
+
+
+<style>
+    /* Cabecera */
+
+    .favorites-heading {
+        margin-bottom: 28px;
+    }
+
+    .favorites-heading h1 {
+        margin: 0 0 8px;
+
+        font-size: clamp(28px, 2.8vw, 42px);
+        font-weight: 600;
+        line-height: 1.3;
+
+        color: var(--catalog-text);
+    }
+
+    .favorites-heading p {
+        margin: 0;
+
+        color: #687e7a;
+        font-size: 15px;
+        font-weight: 400;
+    }
+
+    /* Barra de navegación y ordenación */
+
+    .favorites-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+
+        gap: 16px;
+        margin-bottom: 45px;
+    }
+
+    .favorites-tabs {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+
+        gap: 10px;
+    }
+
+    .favorites-tab,
+    .favorites-sort {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+
+        min-height: 38px;
+        padding: 9px 18px;
+
+        border: 1px solid var(--catalog-border);
+        border-radius: 999px;
+
+        background-color: transparent;
+        color: var(--catalog-text);
+
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 400;
+
+        cursor: pointer;
+
+        transition:
+            background-color 0.2s,
+            color 0.2s,
+            border-color 0.2s;
+    }
+
+    .favorites-tab:hover:not(:disabled),
+    .favorites-sort:hover {
+        background-color: #d6efdf;
+    }
+
+    .favorites-tab.active {
+        background-color: var(--catalog-primary);
+        border-color: var(--catalog-primary);
+        color: #ffffff;
+    }
+
+    .favorites-tab.active:hover {
+        background-color: var(--catalog-primary-hover);
+    }
+
+    .favorites-sort {
+        max-width: 100%;
+    }
+
+    /* Cargando favoritos */
+
+    .favorites-loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+
+        gap: 16px;
+        min-height: 300px;
+
+        color: var(--catalog-secondary-text);
+    }
+
+    .loading-spinner {
+        width: 38px;
+        height: 38px;
+
+        border: 4px solid var(--catalog-border);
+        border-top-color: var(--catalog-primary);
+        border-radius: 50%;
+
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* Estado vacío */
+
+    .favorites-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+
+        min-height: 350px;
+        padding: 30px;
+
+        text-align: center;
+        color: var(--catalog-text);
+    }
+
+    .favorites-empty svg {
+        width: 70px;
+        height: 70px;
+
+        margin-bottom: 20px;
+
+        color: var(--catalog-primary);
+    }
+
+    .favorites-empty h2 {
+        margin: 0 0 12px;
+
+        font-size: clamp(20px, 2vw, 26px);
+        font-weight: 600;
+    }
+
+    .favorites-empty p {
+        margin: 0 0 25px;
+
+        color: var(--catalog-secondary-text);
+        font-size: 15px;
+    }
+
+    .favorites-empty a,
+    .retry-button {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+
+        padding: 12px 25px;
+
+        border: 1px solid var(--catalog-primary);
+        border-radius: 999px;
+
+        background-color: var(--catalog-primary);
+        color: #ffffff;
+
+        font-family: inherit;
+        font-size: 14px;
+        text-decoration: none;
+
+        cursor: pointer;
+
+        transition: background-color 0.2s;
+    }
+
+    .favorites-empty a:hover,
+    .retry-button:hover {
+        background-color: var(--catalog-primary-hover);
+    }
+
+    /* Errores */
+
+    .favorites-error {
+        margin: 0 0 25px;
+        color: #b3261e;
+        font-size: 14px;
+    }
+
+    .retry-button {
+        margin-bottom: 25px;
+    }
+
+    /* Tarjetas de promociones */
+
+    .favorites :global(.promotion-card .image-fallback) {
+        background-color: #ffeec7;
+        color: #bd5000;
+    }
+
+    .favorites :global(.promotion-discount) {
+        font-size: clamp(40px, 6vw, 90px);
+        font-weight: 700;
+    }
+
+    /* Accesibilidad */
+
+    button:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+        outline: 2px solid var(--catalog-primary);
+        outline-offset: 3px;
+    }
+
+    /* Móviles */
+
+    @media (max-width: 560px) {
+        .favorites-heading {
+            margin-bottom: 22px;
+        }
+
+        .favorites-heading p {
+            font-size: 13px;
+        }
+
+        .favorites-toolbar {
+            align-items: flex-start;
+            gap: 15px;
+
+            margin-bottom: 25px;
+        }
+
+        .favorites-tabs {
+            gap: 8px;
+        }
+
+        .favorites-tab,
+        .favorites-sort {
+            font-size: 12px;
+            padding: 9px 12px;
+        }
+
+        .favorites-empty {
+            padding: 20px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .favorites-tab,
+        .favorites-sort,
+        .favorites-empty a,
+        .retry-button {
+            transition: none;
+        }
+
+        .loading-spinner {
+            animation: none;
+        }
+    }
+</style>

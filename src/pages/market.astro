@@ -1,6 +1,7 @@
 ---
 import MainLayout from "../layouts/MainLayout.astro";
 import ProductCard from "../components/market/ProductCard.astro";
+import "../styles/catalog.css";
 ---
 
 <MainLayout
@@ -8,7 +9,7 @@ import ProductCard from "../components/market/ProductCard.astro";
     active="mercado"
     background="#ecfdf3"
 >
-    <section class="market">
+    <section class="market catalog-page">
 
         <h1 class="sr-only">
             Mercado de segunda mano
@@ -268,7 +269,6 @@ import ProductCard from "../components/market/ProductCard.astro";
     import {
         getAcademicItems,
         getCategories,
-        getImageUrl,
         isFavorite,
         addFavorite,
         removeFavorite
@@ -277,6 +277,10 @@ import ProductCard from "../components/market/ProductCard.astro";
     import {
         getCurrentUser
     } from "../services/tokenService";
+
+    import {
+        createProductCard
+    } from "../utils/productCard";
 
     function getElement<T extends HTMLElement>(
         id: string
@@ -357,17 +361,6 @@ import ProductCard from "../components/market/ProductCard.astro";
 
     let totalPages = 0;
     let requestId = 0;
-
-    const currencyFormatter = new Intl.NumberFormat("es-ES", {
-        style: "currency",
-        currency: "EUR"
-    });
-
-    const saleStatusLabels: Record<SaleStatus, string> = {
-        DISPONIBLE: "Disponible",
-        RESERVADO: "Reservado",
-        ENTREGADO: "Entregado"
-    };
 
     // Obtener el usuario una sola vez al entrar al mercado.
     const currentUserPromise = getCurrentUser()
@@ -509,22 +502,6 @@ import ProductCard from "../components/market/ProductCard.astro";
         updateActiveCategory();
     }
 
-    function formatPrice(item: AcademicItem): string {
-        if (item.listingType === "REGALO") {
-            return "Gratis";
-        }
-
-        if (item.listingType === "INTERCAMBIO") {
-            return "Intercambio";
-        }
-
-        if (item.price === null) {
-            return "Precio no disponible";
-        }
-
-        return currencyFormatter.format(item.price);
-    }
-
     async function configureFavorite(
         button: HTMLButtonElement,
         itemId: number
@@ -624,92 +601,17 @@ import ProductCard from "../components/market/ProductCard.astro";
     }
 
     function renderProduct(item: AcademicItem) {
-        const fragment =
-            productTemplate.content.cloneNode(true) as DocumentFragment;
-
-        const image =
-            fragment.querySelector<HTMLImageElement>(
-                ".product-image"
-            )!;
-
-        const imageFallback =
-            fragment.querySelector<HTMLElement>(
-                ".image-fallback"
-            )!;
-
-        const imageLink =
-            fragment.querySelector<HTMLAnchorElement>(
-                ".product-image-link"
-            )!;
-
-        const purchaseButton =
-            fragment.querySelector<HTMLAnchorElement>(
-                ".product-button"
-            )!;
+        const card = createProductCard(
+            item,
+            productTemplate
+        );
 
         const favoriteButton =
-            fragment.querySelector<HTMLButtonElement>(
+            card.querySelector<HTMLButtonElement>(
                 ".favorite-button"
             )!;
 
-        const status =
-            fragment.querySelector<HTMLElement>(
-                ".product-status"
-            )!;
-
-        fragment.querySelector(".product-title")!
-            .textContent = item.title;
-
-        fragment.querySelector(".product-price")!
-            .textContent = formatPrice(item);
-
-        const detailUrl =
-            `/academicItem?id=${encodeURIComponent(item.itemId)}`;
-
-        imageLink.href = detailUrl;
-
-        imageLink.setAttribute(
-            "aria-label",
-            `Ver ${item.title}`
-        );
-
-        purchaseButton.href = detailUrl;
-
-        const mainImage = [...(item.images ?? [])]
-            .sort((a, b) => a.position - b.position)[0];
-
-        if (mainImage) {
-            const url = getImageUrl(mainImage.imageUrl);
-
-            if (url) {
-                image.addEventListener("error", () => {
-                    image.hidden = true;
-                    imageFallback.hidden = false;
-                });
-
-                image.src = url;
-                image.alt = item.title;
-
-                image.hidden = false;
-                imageFallback.hidden = true;
-            }
-        }
-
-        const canPurchase =
-            item.listingType === "VENTA" &&
-            item.saleStatus === "DISPONIBLE";
-
-        purchaseButton.textContent =
-            canPurchase ? "Comprar" : "Ver artículo";
-
-        if (item.saleStatus !== "DISPONIBLE") {
-            status.textContent =
-                saleStatusLabels[item.saleStatus];
-
-            status.hidden = false;
-        }
-
-        grid.append(fragment);
+        grid.append(card);
 
         void configureFavorite(
             favoriteButton,
@@ -905,18 +807,6 @@ import ProductCard from "../components/market/ProductCard.astro";
 
 
 <style>
-    .market,
-    .market * {
-        box-sizing: border-box;
-    }
-
-    .market {
-        width: 100%;
-        padding: 25px 1.2% 60px;
-
-        color: #172e36;
-        font-family: "Poppins", Arial, sans-serif;
-    }
 
     /* Categorías */
 
@@ -1148,17 +1038,6 @@ import ProductCard from "../components/market/ProductCard.astro";
         outline: 2px solid #92cdaa;
     }
 
-    /* Cuadrícula de productos */
-
-    .product-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-
-        gap: clamp(24px, 5vw, 75px);
-
-        width: 100%;
-    }
-
     /* Mensajes y paginación */
 
     .market-message {
@@ -1215,11 +1094,6 @@ import ProductCard from "../components/market/ProductCard.astro";
     /* Tablets */
 
     @media (max-width: 1024px) {
-        .product-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 25px;
-        }
-
         .market-categories {
             gap: 20px;
         }
@@ -1228,9 +1102,6 @@ import ProductCard from "../components/market/ProductCard.astro";
     /* Móviles */
 
     @media (max-width: 560px) {
-        .market {
-            padding: 15px 0 35px;
-        }
 
         .market-categories {
             gap: 15px;
@@ -1265,11 +1136,6 @@ import ProductCard from "../components/market/ProductCard.astro";
         .filter-control {
             font-size: 12px;
             padding: 9px 12px;
-        }
-
-        .product-grid {
-            grid-template-columns: 1fr;
-            gap: 22px;
         }
 
         .pagination {
