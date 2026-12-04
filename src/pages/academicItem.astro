@@ -1,9 +1,13 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import MainLayout from "../layouts/MainLayout.astro";
 import AcademicItemPage from '../components/academic-item/AcademicItemPage.astro';
 import '../styles/academic-item.css';
 ---
 
-<Layout title="Detalle del artículo | PalCole">
+<MainLayout
+    title="Detalle Producto | PalCole"
+    active="inicio"
+    background="#e5f1f1"
+    fullWidth={true}>
 	<AcademicItemPage />
-</Layout>
+</MainLayout>

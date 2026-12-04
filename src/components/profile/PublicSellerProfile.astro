@@ -1,0 +1,204 @@
+<section id="public-seller-profile" class="public-profile" hidden aria-labelledby="public-profile-title">
+	<a class="back-link" href="/">Volver al inicio</a>
+	<p id="public-profile-feedback" class="feedback" role="status" aria-live="polite">Cargando perfil...</p>
+
+	<article id="public-profile-card" class="profile-card" hidden>
+		<div id="public-profile-avatar" class="avatar" aria-hidden="true">V</div>
+		<div class="profile-information">
+			<h1 id="public-profile-title"></h1>
+			<p id="public-profile-center" class="center"></p>
+			<div class="profile-stats">
+				<p><strong id="public-profile-rating">—</strong> <span id="public-profile-reviews">Valoraciones</span></p>
+				<p id="public-profile-listings"></p>
+			</div>
+		</div>
+	</article>
+</section>
+
+<script>
+	import { fetchPublicSeller, fetchSellerReviews } from '../../services/academicItemService';
+	import type { SellerReview } from '../../types/academicItem';
+
+	const profile = document.querySelector<HTMLElement>('#public-seller-profile');
+	const feedback = document.querySelector<HTMLParagraphElement>('#public-profile-feedback');
+	const profileCard = document.querySelector<HTMLElement>('#public-profile-card');
+
+	if (!profile || !feedback || !profileCard) {
+		throw new Error('No se pudo inicializar la vista pública del perfil.');
+	}
+
+	const sellerId = new URLSearchParams(window.location.search).get('id');
+	if (sellerId !== null) {
+		profile.hidden = false;
+		if (!/^\d+$/.test(sellerId)) {
+			feedback.textContent = 'El identificador del vendedor no es válido.';
+			feedback.classList.add('feedback-error');
+		} else {
+			loadPublicProfile(sellerId);
+		}
+	}
+
+	async function loadPublicProfile(id: string): Promise<void> {
+		try {
+			const [seller, reviewsResult] = await Promise.all([
+				fetchPublicSeller(id).then((value) => ({ value })),
+				fetchSellerReviews(id).then((value) => ({ value })).catch(() => ({ error: true })),
+			]);
+
+			const name = seller.username?.trim() || 'Vendedor';
+			document.title = `${name} | PalCole`;
+			getElement<HTMLElement>('#public-profile-title').textContent = name;
+			getElement<HTMLElement>('#public-profile-avatar').textContent = name.charAt(0).toUpperCase();
+			getElement<HTMLElement>('#public-profile-center').textContent =
+				seller.educationalCenter || 'Centro educativo no disponible';
+			getElement<HTMLElement>('#public-profile-listings').textContent =
+				seller.activeItemsCount != null && Number.isInteger(seller.activeItemsCount)
+					? `${seller.activeItemsCount} artículos activos`
+					: 'Artículos activos no disponibles';
+
+			renderReviews('value' in reviewsResult ? reviewsResult.value : undefined);
+			feedback.hidden = true;
+			profileCard.hidden = false;
+		} catch {
+			feedback.textContent = 'No se pudo cargar el perfil público del vendedor.';
+			feedback.classList.add('feedback-error');
+		}
+	}
+
+	function getElement<T extends HTMLElement>(selector: string): T {
+		const element = document.querySelector<T>(selector);
+		if (!element) throw new Error(`No se encontró el elemento requerido: ${selector}`);
+		return element;
+	}
+
+	function renderReviews(reviews: SellerReview[] | undefined): void {
+		const rating = getElement<HTMLElement>('#public-profile-rating');
+		const reviewCount = getElement<HTMLElement>('#public-profile-reviews');
+		if (!reviews) {
+			rating.textContent = '—';
+			reviewCount.textContent = 'Valoraciones no disponibles';
+			return;
+		}
+
+		const visibleReviews = reviews.filter(
+			(review) => !review.deletedAt && Number.isFinite(Number(review.rating)),
+		);
+		if (!visibleReviews.length) {
+			rating.textContent = '—';
+			reviewCount.textContent = 'Sin valoraciones';
+			return;
+		}
+
+		const average = visibleReviews.reduce((sum, review) => sum + Number(review.rating), 0) / visibleReviews.length;
+		rating.textContent = average.toFixed(1);
+		reviewCount.textContent = `${visibleReviews.length} valoraciones`;
+	}
+</script>
+
+<style>
+	.public-profile {
+		max-width: 760px;
+		margin: 36px auto;
+		color: #252b49;
+		font-family: "Poppins", Arial, sans-serif;
+	}
+
+	.back-link {
+		display: inline-block;
+		margin-bottom: 16px;
+		color: #2f7a4b;
+		text-decoration: none;
+	}
+
+	.profile-card {
+		display: flex;
+		align-items: center;
+		gap: 18px;
+		padding: 24px;
+		border: 1px solid #b9dfc7;
+		border-radius: 12px;
+		background: #fafffc;
+	}
+
+	.avatar {
+		display: grid;
+		width: 64px;
+		height: 64px;
+		flex: 0 0 64px;
+		place-items: center;
+		border-radius: 50%;
+		background: #c8ffdc;
+		color: #2f7a4b;
+		font-size: 24px;
+	}
+
+	.profile-information {
+		min-width: 0;
+	}
+
+	h1 {
+		margin: 0 0 6px;
+		font-size: 24px;
+	}
+
+	.center {
+		margin: 0;
+		color: #6b7390;
+	}
+
+	.profile-stats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 20px;
+		margin-top: 16px;
+	}
+
+	.profile-stats p {
+		margin: 0;
+		font-size: 14px;
+	}
+
+	.profile-stats strong {
+		color: #2f7a4b;
+	}
+
+	.feedback {
+		padding: 12px;
+		border: 1px solid #b9dfc7;
+		border-radius: 8px;
+		background: #fafffc;
+	}
+
+	.feedback-error {
+		border-color: #a8531a;
+		background: #ffe2c9;
+		color: #a8531a;
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	@media (max-width: 520px) {
+		.public-profile {
+			margin: 24px auto;
+		}
+
+		.profile-card {
+			align-items: flex-start;
+			gap: 12px;
+			padding: 18px;
+		}
+
+		.avatar {
+			width: 48px;
+			height: 48px;
+			flex-basis: 48px;
+			font-size: 18px;
+		}
+
+		h1 {
+			font-size: 20px;
+		}
+	}
+</style>

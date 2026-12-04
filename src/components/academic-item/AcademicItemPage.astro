@@ -203,7 +203,7 @@ import SellerCard from './SellerCard.astro';
 				: statusLabels[normalize(data.saleStatus)] || 'No disponible';
 		}
 
-		getElement<HTMLAnchorElement>('#profileLink').href = `/perfil?id=${encodeURIComponent(data.studentId)}`;
+		getElement<HTMLAnchorElement>('#profileLink').href = `/profile?id=${encodeURIComponent(data.studentId)}`;
 		productContent.hidden = false;
 	}
 
