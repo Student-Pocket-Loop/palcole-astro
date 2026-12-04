@@ -1,0 +1,181 @@
+---
+interface Props {
+    title: string;
+    description: string;
+    href: string;
+    variant: "market" | "promotions";
+}
+
+const {
+    title,
+    description,
+    href,
+    variant
+} = Astro.props;
+---
+
+<a href={href} class:list={["feature-card", variant]}>
+
+    <div class="feature-icon" aria-hidden="true">
+        {
+            variant === "market" ? (
+                <span class="recycle-icon">♻</span>
+            ) : (
+                <span class="percent-icon">%</span>
+            )
+        }
+    </div>
+
+    <div class="feature-content">
+        <h2>{title}</h2>
+
+        <p>{description}</p>
+    </div>
+
+    <span class="feature-arrow" aria-hidden="true">
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+        >
+            <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+    </span>
+
+</a>
+
+<style>
+    .feature-card {
+        box-sizing: border-box;
+
+        --card-background: #e5f1f1;
+        --card-accent: #73b6b5;
+        --icon-color: #00514f;
+
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: clamp(16px, 2vw, 35px);
+        min-width: 0;
+        min-height: 190px;
+        padding: clamp(22px, 3vw, 40px);
+        padding-right: 45px;
+
+        border-radius: 30px;
+        background-color: var(--card-background);
+        color: #00514f;
+        text-decoration: none;
+
+        transition:
+            transform 0.2s,
+            box-shadow 0.2s;
+    }
+
+    .feature-card.promotions {
+        --card-background: #ffeec7;
+        --card-accent: #ffc745;
+        --icon-color: #bd5000;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 20px rgba(0, 81, 79, 0.08);
+    }
+
+    .feature-card:focus-visible {
+        outline: 2px solid #00514f;
+        outline-offset: 4px;
+    }
+
+    .feature-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        width: clamp(65px, 8vw, 130px);
+        aspect-ratio: 1;
+        flex-shrink: 0;
+
+        border-radius: 50%;
+        background-color: var(--card-accent);
+        color: var(--icon-color);
+    }
+
+    .recycle-icon,
+    .percent-icon {
+        font-family: Arial, sans-serif;
+        font-size: clamp(40px, 5vw, 85px);
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .feature-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .feature-content h2 {
+        margin: 0 0 12px;
+        font-size: clamp(17px, 1.7vw, 26px);
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+    .feature-content p {
+        margin: 0;
+        font-size: clamp(13px, 1.2vw, 17px);
+        line-height: 1.5;
+    }
+
+    .feature-arrow {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        width: 32px;
+        height: 32px;
+
+        border-radius: 50%;
+        background-color: var(--card-accent);
+        color: var(--icon-color);
+
+        transition: transform 0.2s;
+    }
+
+    .feature-arrow svg {
+        display: block;
+        width: 18px;
+        height: 18px;
+    }
+
+    .feature-card:hover .feature-arrow {
+        transform: translateX(3px);
+    }
+
+    @media (max-width: 480px) {
+        .feature-card {
+            border-radius: 22px;
+            min-height: 160px;
+            padding: 20px 38px 28px 20px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .feature-card,
+        .feature-arrow {
+            transition: none;
+        }
+
+        .feature-card:hover,
+        .feature-card:hover .feature-arrow {
+            transform: none;
+        }
+    }
+</style>

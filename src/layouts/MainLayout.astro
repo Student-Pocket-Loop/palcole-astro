@@ -4,30 +4,76 @@ import Navbar from "../components/navigation/Navbar.astro";
 
 interface Props {
     title?: string;
-    active?: "inicio" | "favoritos" | "vender" | "buzon" | "promociones";
+    active?: "inicio" | "favoritos" | "vender" |
+             "buzon" | "promociones" | "perfil";
+    fullWidth?: boolean;
+    background?: string;
 }
 
 const {
     title = "PalCole",
-    active = "inicio"
+    active = "inicio",
+    fullWidth = false,
+    background = "transparent"
 } = Astro.props;
 ---
 
 <Layout title={title} lang="es">
-    <div class="main-layout">
-        <Navbar active={active} />
+    <div
+        class="main-layout"
+        style={`background-color: ${background};`}
+    >
+        <div class="main-navbar">
+            <Navbar active={active} />
+        </div>
 
-        <main class="main-content">
+        <main class:list={["main-content", { "full-width": fullWidth }]}>
             <slot />
         </main>
     </div>
 </Layout>
 
+<script>
+    const layouts = document.querySelectorAll<HTMLElement>(
+        ".main-layout"
+    );
+
+    layouts.forEach((layout) => {
+        const navbar = layout.querySelector<HTMLElement>(
+            ".main-navbar"
+        );
+
+        if (!navbar) return;
+
+        function updateNavbarHeight() {
+            if (!navbar) return;
+
+            layout.style.setProperty(
+                "--navbar-height",
+                `${navbar.getBoundingClientRect().height}px`
+            );
+        }
+
+        updateNavbarHeight();
+
+        const observer = new ResizeObserver(updateNavbarHeight);
+
+        observer.observe(navbar);
+    });
+</script>
+
 <style>
     .main-layout {
+        --navbar-height: 88px;
+
         box-sizing: border-box;
         width: 100%;
         min-height: 100vh;
+        font-family: "Poppins", Arial, sans-serif;
+    }
+
+    .main-navbar {
+        width: 100%;
     }
 
     .main-content {
@@ -40,5 +86,9 @@ const {
         .main-content {
             padding: 0 4% 18px;
         }
+    }
+
+    .main-content.full-width {
+        padding: 0;
     }
 </style>
