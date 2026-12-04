@@ -1,0 +1,47 @@
+---
+import FeatureCard from "./FeatureCard.astro";
+---
+
+<section
+    id="explorar"
+    class="home-features"
+    aria-label="Explora PalCole"
+>
+    <FeatureCard
+        title="Mercado de segunda mano"
+        description="Dale una segunda vida a tu material"
+        href="/market"
+        variant="market"
+    />
+
+    <FeatureCard
+        title="Promociones para estudiantes"
+        description="Descubre ofertas exclusivas"
+        href="/promotions"
+        variant="promotions"
+    />
+</section>
+
+<style>
+    .home-features {
+        box-sizing: border-box;
+
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        gap: clamp(20px, 5.5vw, 80px);
+
+        width: 100%;
+        padding: 5.5% 6%;
+
+        background-color: #f2f8f8;
+    }
+
+    @media (max-width: 768px) {
+        .home-features {
+            grid-template-columns: 1fr;
+            gap: 20px;
+            padding: 30px 6%;
+        }
+    }
+</style>

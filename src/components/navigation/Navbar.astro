@@ -1,12 +1,13 @@
 ---
 interface Props {
-    active?: "inicio" | "favoritos" | "vender" | "buzon" | "promociones";
+    active?: "inicio" | "favoritos" | "vender" |
+             "buzon" | "promociones" | "perfil";
     profileHref?: string;
 }
 
 const {
     active = "inicio",
-    profileHref = "/auth"
+    profileHref = "/profile"
 } = Astro.props;
 
 const navItems = [
@@ -56,17 +57,15 @@ const navItems = [
             >
                 <svg
                     viewBox="0 0 24 24"
-                    aria-hidden="true"
                     class="profile-icon"
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="butt"
                 >
-                    <path
-                        d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.314 0-6 2.239-6 5v1h12v-1c0-2.761-2.686-5-6-5Z"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    />
+                    <circle cx="12" cy="6.8" r="5" />
+                    <path d="M2.8 21 A9.2 9.2 0 0 1 21.2 21" />
                 </svg>
             </a>
         </div>
@@ -156,7 +155,7 @@ const navItems = [
         height: 48px;
         border-radius: 50%;
         background-color: #bffbd9;
-        color: #071d12;
+        color: #111;
         text-decoration: none;
         transition: background-color 0.2s;
     }
@@ -166,8 +165,9 @@ const navItems = [
     }
 
     .profile-icon {
-        width: 22px;
-        height: 22px;
+        display: block;
+        width: 24px;
+        height: 24px;
     }
 
     @media (max-width: 768px) {
