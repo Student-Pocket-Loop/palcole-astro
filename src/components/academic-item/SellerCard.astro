@@ -1,0 +1,159 @@
+<section class="seller-card card" aria-label="Información del vendedor">
+	<h2>Vendedor</h2>
+	<div class="seller-summary">
+		<div class="seller-avatar" id="sellerAvatar" aria-hidden="true">V</div>
+		<div class="seller-information">
+			<p class="seller-name" id="sellerName">Cargando vendedor...</p>
+			<p class="seller-rating">
+				<img src="/images/estrellaAmarilla.png" alt="" />
+				<span id="sellerRating">—</span>
+				<span class="seller-review-count" id="sellerReviewCount">Valoraciones no disponibles</span>
+			</p>
+			<p class="seller-listing-count" id="sellerListingCount">Artículos activos no disponibles</p>
+		</div>
+	</div>
+	<a class="action-button secondary-button profile-button" id="profileLink" href="/seller-profile">Ver perfil</a>
+</section>
+
+<style>
+	.card {
+		border: 1px solid var(--color-border);
+		border-radius: 8px;
+		background: var(--color-card);
+	}
+
+	.seller-card {
+		padding: 14px;
+	}
+
+	.seller-card h2 {
+		margin: 0 0 12px;
+		font-size: 15px;
+		font-weight: 600;
+	}
+
+	.seller-summary {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin-bottom: 12px;
+	}
+
+	.seller-avatar {
+		display: flex;
+		width: 34px;
+		height: 34px;
+		flex: 0 0 34px;
+		align-items: center;
+		justify-content: center;
+		border-radius: 50%;
+		background: var(--color-green-label);
+		color: var(--color-green-dark);
+		font-size: 14px;
+	}
+
+	.seller-information {
+		min-width: 0;
+	}
+
+	.seller-name {
+		margin: 0 0 3px;
+		font-size: 11px;
+		font-weight: 600;
+	}
+
+	.seller-rating {
+		display: flex;
+		align-items: center;
+		gap: 3px;
+		margin: 0 0 3px;
+		color: var(--color-green-dark);
+		font-size: 10px;
+	}
+
+	.seller-rating img {
+		width: 12px;
+		height: 12px;
+		object-fit: contain;
+	}
+
+	.seller-review-count,
+	.seller-listing-count {
+		color: var(--color-text-secondary);
+		font-size: 9px;
+		font-weight: 400;
+	}
+
+	.seller-listing-count {
+		margin: 0;
+	}
+
+	.action-button {
+		display: flex;
+		width: 100%;
+		min-height: 33px;
+		align-items: center;
+		justify-content: center;
+		padding: 7px 10px;
+		border: 1px solid var(--color-green-primary);
+		border-radius: 6px;
+		background: var(--color-card);
+		color: var(--color-green-dark);
+		font: inherit;
+		font-size: 11px;
+		text-align: center;
+		text-decoration: none;
+		cursor: pointer;
+		box-sizing: border-box;
+	}
+
+	.profile-button {
+		min-height: 30px;
+		font-size: 10px;
+	}
+
+	@media (min-width: 1000px) {
+		.seller-card {
+			padding: 18px;
+		}
+	}
+
+	@media (min-width: 621px) and (max-width: 760px) {
+		.seller-card {
+			padding: 10px;
+		}
+
+		.seller-card h2 {
+			margin-bottom: 8px;
+			font-size: 10px;
+		}
+
+		.seller-summary {
+			gap: 7px;
+			margin-bottom: 6px;
+		}
+
+		.seller-avatar {
+			width: 28px;
+			height: 28px;
+			flex-basis: 28px;
+			font-size: 11px;
+		}
+
+		.seller-name {
+			font-size: 8px;
+		}
+
+		.seller-rating,
+		.seller-review-count,
+		.seller-listing-count {
+			font-size: 7px;
+		}
+
+		.profile-button {
+			min-height: 20px;
+			padding: 4px 7px;
+			font-size: 8px;
+		}
+	}
+</style>

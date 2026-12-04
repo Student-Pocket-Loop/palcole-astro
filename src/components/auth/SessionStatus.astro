@@ -98,7 +98,12 @@
 
     retryButton?.addEventListener("click", showSession);
 
-    showSession();
+    if (new URLSearchParams(window.location.search).has("id")) {
+        const sessionStatus = document.getElementById("session-status");
+        if (sessionStatus) sessionStatus.hidden = true;
+    } else {
+        showSession();
+    }
 </script>
 
 <style>
