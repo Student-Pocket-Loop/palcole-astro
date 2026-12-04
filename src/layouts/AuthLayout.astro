@@ -1,0 +1,265 @@
+---
+import Layout from "./Layout.astro";
+import "../styles/auth.css";
+---
+
+<Layout title="Acceso | PalCole" lang="es">
+    <main
+        id="auth-screen"
+        class="auth-screen"
+        data-mode="login"
+    >
+        <section
+            id="login-section"
+            class="form-section login-section"
+        >
+            <div class="form-content">
+                <slot name="login" />
+            </div>
+        </section>
+
+        <section
+            id="register-section"
+            class="form-section register-section"
+            inert
+        >
+            <div class="form-content">
+                <slot name="register" />
+            </div>
+        </section>
+
+        <aside class="welcome-section">
+            <h2 id="panel-title">¿Eres nuevo?</h2>
+
+            <p id="panel-text">
+                Crea tu cuenta y disfruta de StudentPocket & Loop
+            </p>
+
+            <button
+                type="button"
+                id="toggle-auth"
+                class="auth-button auth-button-outline"
+                aria-controls="login-section register-section"
+            >
+                Crear cuenta
+            </button>
+        </aside>
+    </main>
+</Layout>
+
+<script>
+    type AuthMode = "login" | "register";
+
+    const authScreen = document.getElementById("auth-screen");
+    const loginSection = document.getElementById("login-section");
+    const registerSection = document.getElementById("register-section");
+
+    const panelTitle = document.getElementById("panel-title");
+    const panelText = document.getElementById("panel-text");
+    const toggleButton = document.getElementById("toggle-auth");
+
+    function setMode(mode: AuthMode) {
+        if (
+            !authScreen ||
+            !loginSection ||
+            !registerSection ||
+            !panelTitle ||
+            !panelText ||
+            !toggleButton
+        ) return;
+
+        const isRegister = mode === "register";
+
+        authScreen.dataset.mode = mode;
+
+        loginSection.inert = isRegister;
+        registerSection.inert = !isRegister;
+
+        if (isRegister) {
+            panelTitle.textContent = "¿Ya tienes una cuenta?";
+            panelText.textContent =
+                "Inicia sesión con tu usuario o correo electrónico y contraseña";
+            toggleButton.textContent = "Iniciar sesión";
+
+            document.title = "Crear cuenta | PalCole";
+        } else {
+            panelTitle.textContent = "¿Eres nuevo?";
+            panelText.textContent =
+                "Crea tu cuenta y disfruta de StudentPocket & Loop";
+            toggleButton.textContent = "Crear cuenta";
+
+            document.title = "Iniciar sesión | PalCole";
+        }
+    }
+
+    function getModeFromURL(): AuthMode {
+        const params = new URLSearchParams(window.location.search);
+
+        return params.get("mode") === "register"
+            ? "register"
+            : "login";
+    }
+
+    setMode(getModeFromURL());
+
+    toggleButton?.addEventListener("click", () => {
+        if (!authScreen) return;
+
+        const nextMode: AuthMode =
+            authScreen.dataset.mode === "login"
+                ? "register"
+                : "login";
+
+        authScreen.classList.add("animate");
+
+        setMode(nextMode);
+
+        const url = new URL(window.location.href);
+
+        if (nextMode === "register") {
+            url.searchParams.set("mode", "register");
+        } else {
+            url.searchParams.delete("mode");
+        }
+
+        window.history.pushState(null, "", url);
+
+        const activeSection = nextMode === "register"
+            ? registerSection
+            : loginSection;
+
+        const heading = activeSection?.querySelector("h1");
+
+        if (heading) {
+            heading.tabIndex = -1;
+            heading.focus();
+        }
+    });
+
+    window.addEventListener("popstate", () => {
+        setMode(getModeFromURL());
+    });
+</script>
+
+<style>
+    .auth-screen {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: hidden;
+    }
+
+    .form-section {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: clamp(23px, 3vw, 40px);
+        grid-row: 1;
+    }
+
+    .form-content {
+        width: 100%;
+        max-width: 450px;
+    }
+
+    .login-section {
+        grid-column: 1;
+    }
+
+    .register-section {
+        grid-column: 2;
+    }
+
+    .form-section[inert] {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    .animate .form-section {
+        transition: opacity 0.3s ease,
+                    visibility 0.3s;
+    }
+
+    .welcome-section {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 50%;
+
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+
+        padding: 40px;
+        background-color: var(--auth-primary);
+        color: var(--auth-light);
+        border-radius: 30px 0 0 30px;
+        text-align: center;
+        z-index: 2;
+    }
+
+    .animate .welcome-section {
+        transition: transform 0.7s ease-in-out,
+                    border-radius 0.7s ease-in-out;
+    }
+
+    .welcome-section h2 {
+        font-size: clamp(32px, 4.5vw, 48px);
+        font-weight: 800;
+        margin: 0 0 20px;
+    }
+
+    .welcome-section p {
+        font-size: 13px;
+        line-height: 1.6;
+        margin: 0 0 30px;
+    }
+
+    .auth-screen[data-mode="register"] .welcome-section {
+        transform: translateX(-100%);
+        border-radius: 0 30px 30px 0;
+    }
+
+    @media (max-width: 768px) {
+        .auth-screen {
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr auto;
+        }
+
+        .form-section {
+            grid-column: 1;
+            grid-row: 1;
+            padding: 60px 25px;
+        }
+
+        .form-section[inert] {
+            display: none;
+        }
+
+        .welcome-section,
+        .auth-screen[data-mode="register"] .welcome-section {
+            position: relative;
+            top: auto;
+            bottom: auto;
+            left: auto;
+
+            grid-column: 1;
+            grid-row: 2;
+
+            width: 100%;
+            padding: 50px 25px;
+            transform: none;
+            border-radius: 30px 30px 0 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .animate .welcome-section,
+        .animate .form-section {
+            transition: none;
+        }
+    }
+</style>

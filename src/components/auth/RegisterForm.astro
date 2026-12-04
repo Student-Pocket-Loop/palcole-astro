@@ -1,0 +1,208 @@
+<h1 class="auth-title">Crear cuenta</h1>
+
+<form id="register-form" class="auth-form" method="post">
+    <label for="register-username" class="sr-only">
+        Nombre de usuario
+    </label>
+
+    <input
+        type="text"
+        id="register-username"
+        name="username"
+        class="auth-input"
+        placeholder="Nombre de usuario"
+        autocomplete="username"
+        required
+    />
+
+    <label for="register-email" class="sr-only">
+        E-mail
+    </label>
+
+    <input
+        type="email"
+        id="register-email"
+        name="email"
+        class="auth-input"
+        placeholder="E-mail"
+        autocomplete="email"
+        required
+    />
+
+    <label for="register-password" class="sr-only">
+        Contraseña
+    </label>
+
+    <input
+        type="password"
+        id="register-password"
+        name="password"
+        class="auth-input"
+        placeholder="Contraseña"
+        autocomplete="new-password"
+        minlength="8"
+        required
+    />
+
+    <label for="register-confirm-password" class="sr-only">
+        Verificar contraseña
+    </label>
+
+    <input
+        type="password"
+        id="register-confirm-password"
+        name="confirmPassword"
+        class="auth-input"
+        placeholder="Verificar contraseña"
+        autocomplete="new-password"
+        minlength="8"
+        required
+    />
+
+    <button type="submit" class="auth-button">
+        Crear cuenta
+    </button>
+</form>
+
+<p id="register-message" class="auth-message" role="status"></p>
+
+<script>
+    import {
+        register,
+        getErrorMessage
+    } from "../../services/authService";
+
+    const form = document.querySelector<HTMLFormElement>(
+        "#register-form"
+    );
+
+    const password = document.querySelector<HTMLInputElement>(
+        "#register-password"
+    );
+
+    const confirmPassword = document.querySelector<HTMLInputElement>(
+        "#register-confirm-password"
+    );
+
+    const message = document.querySelector("#register-message");
+
+    const submitButton = form?.querySelector<HTMLButtonElement>(
+        'button[type="submit"]'
+    );
+
+    function validatePasswords() {
+        if (!password || !confirmPassword) return;
+
+        if (password.value !== confirmPassword.value) {
+            confirmPassword.setCustomValidity(
+                "Las contraseñas no coinciden."
+            );
+        } else {
+            confirmPassword.setCustomValidity("");
+        }
+    }
+
+    password?.addEventListener("input", validatePasswords);
+
+    confirmPassword?.addEventListener("input", validatePasswords);
+
+    form?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (!form || !message || !submitButton) return;
+
+        if (submitButton.disabled) return;
+
+        validatePasswords();
+
+        if (!form.reportValidity()) return;
+
+        const formData = new FormData(form);
+
+        const username = String(
+            formData.get("username") || ""
+        ).trim();
+
+        const email = String(
+            formData.get("email") || ""
+        ).trim();
+
+        const passwordValue = String(
+            formData.get("password") || ""
+        );
+
+        message.classList.remove("success", "error");
+        message.textContent = "";
+
+        if (!username || !email || !passwordValue) {
+            message.textContent = "Rellena todos los campos.";
+            message.classList.add("error");
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Creando cuenta...";
+
+        try {
+            await register({
+                username,
+                email,
+                password: passwordValue
+            });
+
+            form.reset();
+            confirmPassword?.setCustomValidity("");
+
+            const loginUsername =
+                document.querySelector<HTMLInputElement>(
+                    "#login-username"
+                );
+
+            const loginMessage =
+                document.querySelector("#login-message");
+
+            const authScreen =
+                document.getElementById("auth-screen");
+
+            if (loginUsername) {
+                loginUsername.value = username;
+            }
+
+            if (authScreen?.dataset.mode === "register") {
+                document.getElementById("toggle-auth")?.click();
+            }
+
+            if (loginMessage) {
+                loginMessage.textContent =
+                    "Cuenta creada correctamente. Ya puedes iniciar sesión.";
+
+                loginMessage.classList.remove("error");
+                loginMessage.classList.add("success");
+            }
+
+        } catch (error) {
+            message.textContent = getErrorMessage(error);
+            message.classList.add("error");
+
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Crear cuenta";
+        }
+    });
+</script>
+
+<style>
+    .auth-title {
+        margin-bottom: 45px;
+    }
+
+    .auth-form .auth-button {
+        margin-top: 15px;
+    }
+
+    @media (max-width: 768px) {
+        .auth-title {
+            margin-bottom: 30px;
+        }
+    }
+</style>
