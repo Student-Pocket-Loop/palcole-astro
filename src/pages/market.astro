@@ -1,0 +1,1291 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+import ProductCard from "../components/market/ProductCard.astro";
+---
+
+<MainLayout
+    title="Mercado | PalCole"
+    active="mercado"
+    background="#ecfdf3"
+>
+    <section class="market">
+
+        <h1 class="sr-only">
+            Mercado de segunda mano
+        </h1>
+
+        <div
+            id="market-categories"
+            class="market-categories"
+            aria-label="Categorías de productos"
+        ></div>
+
+        <template id="category-template">
+            <button
+                type="button"
+                class="category-button"
+                aria-pressed="false"
+            >
+                <span class="category-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path></path>
+                    </svg>
+                </span>
+
+                <span class="category-name"></span>
+            </button>
+        </template>
+
+        <div class="market-toolbar">
+
+            <div class="filter-group">
+
+                <button
+                    type="button"
+                    id="filters-toggle"
+                    class="filters-button"
+                    aria-controls="filter-controls"
+                    aria-expanded="true"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M4 6h16M4 12h16M4 18h16
+                               M8 3v6M16 9v6M10 15v6"
+                        />
+                    </svg>
+                    Filtros
+                </button>
+
+                <div
+                    id="filter-controls"
+                    class="filter-controls"
+                >
+
+                    <details
+                        id="price-filter"
+                        class="price-filter"
+                    >
+                        <summary class="filter-control">
+                            Precio
+                        </summary>
+
+                        <form
+                            id="price-form"
+                            class="price-panel"
+                        >
+                            <label for="min-price">
+                                Precio mínimo (€)
+                            </label>
+
+                            <input
+                                type="number"
+                                id="min-price"
+                                min="0"
+                                step="0.01"
+                                placeholder="Sin mínimo"
+                            />
+
+                            <label for="max-price">
+                                Precio máximo (€)
+                            </label>
+
+                            <input
+                                type="number"
+                                id="max-price"
+                                min="0"
+                                step="0.01"
+                                placeholder="Sin máximo"
+                            />
+
+                            <button
+                                type="submit"
+                                class="filters-button"
+                            >
+                                Aplicar precio
+                            </button>
+                        </form>
+                    </details>
+
+                    <select
+                        id="status-filter"
+                        class="filter-control"
+                        aria-label="Estado de venta"
+                    >
+                        <option value="">
+                            Estado
+                        </option>
+
+                        <option value="DISPONIBLE">
+                            Disponible
+                        </option>
+
+                        <option value="RESERVADO">
+                            Reservado
+                        </option>
+
+                        <option value="ENTREGADO">
+                            Entregado
+                        </option>
+                    </select>
+
+                    <select
+                        id="category-filter"
+                        class="filter-control"
+                        aria-label="Filtrar por categoría"
+                    >
+                        <option value="">
+                            Categoría
+                        </option>
+                    </select>
+
+                    <button
+                        id="clear-filters"
+                        type="button"
+                        class="clear-filters"
+                    >
+                        Limpiar
+                    </button>
+
+                </div>
+
+            </div>
+
+            <select
+                id="sort-filter"
+                class="filter-control sort-filter"
+                aria-label="Ordenar productos"
+            >
+                <option value="publishedAt,desc">
+                    Ordenar: Más recientes
+                </option>
+
+                <option value="publishedAt,asc">
+                    Más antiguos
+                </option>
+
+                <option value="price,asc">
+                    Precio: menor a mayor
+                </option>
+
+                <option value="price,desc">
+                    Precio: mayor a menor
+                </option>
+            </select>
+
+        </div>
+
+        <p
+            id="category-message"
+            class="market-message"
+            role="status"
+            hidden
+        ></p>
+
+        <p
+            id="favorite-message"
+            class="market-message"
+            role="status"
+            hidden
+        ></p>
+
+        <p
+            id="market-message"
+            class="market-message"
+            role="status"
+        >
+            Cargando productos...
+        </p>
+
+        <button
+            id="retry-products"
+            type="button"
+            class="filters-button"
+            hidden
+        >
+            Reintentar
+        </button>
+
+        <div
+            id="product-grid"
+            class="product-grid"
+            aria-label="Productos del mercado"
+            aria-busy="true"
+        ></div>
+
+        <ProductCard />
+
+        <div
+            id="pagination"
+            class="pagination"
+            hidden
+        >
+            <button
+                id="previous-page"
+                type="button"
+                class="filter-control"
+            >
+                Anterior
+            </button>
+
+            <span id="page-info"></span>
+
+            <button
+                id="next-page"
+                type="button"
+                class="filter-control"
+            >
+                Siguiente
+            </button>
+        </div>
+
+    </section>
+</MainLayout>
+
+
+<script>
+    import type {
+        AcademicItem,
+        Category,
+        MarketFilters,
+        SaleStatus
+    } from "../types/market";
+
+    import {
+        getAcademicItems,
+        getCategories,
+        getImageUrl,
+        isFavorite,
+        addFavorite,
+        removeFavorite
+    } from "../services/marketService";
+
+    import {
+        getCurrentUser
+    } from "../services/tokenService";
+
+    function getElement<T extends HTMLElement>(
+        id: string
+    ): T {
+        const element = document.getElementById(id);
+
+        if (!element) {
+            throw new Error(
+                `No se encontró el elemento ${id}`
+            );
+        }
+
+        return element as T;
+    }
+
+    const grid = getElement<HTMLDivElement>("product-grid");
+
+    const productTemplate =
+        getElement<HTMLTemplateElement>("product-card-template");
+
+    const categoryTemplate =
+        getElement<HTMLTemplateElement>("category-template");
+
+    const categoriesContainer =
+        getElement<HTMLDivElement>("market-categories");
+
+    const categoryFilter =
+        getElement<HTMLSelectElement>("category-filter");
+
+    const statusFilter =
+        getElement<HTMLSelectElement>("status-filter");
+
+    const sortFilter =
+        getElement<HTMLSelectElement>("sort-filter");
+
+    const minPrice =
+        getElement<HTMLInputElement>("min-price");
+
+    const maxPrice =
+        getElement<HTMLInputElement>("max-price");
+
+    const priceForm =
+        getElement<HTMLFormElement>("price-form");
+
+    const priceDetails =
+        getElement<HTMLDetailsElement>("price-filter");
+
+    const filtersToggle =
+        getElement<HTMLButtonElement>("filters-toggle");
+
+    const filterControls =
+        getElement<HTMLDivElement>("filter-controls");
+
+    const clearFilters =
+        getElement<HTMLButtonElement>("clear-filters");
+
+    const message = getElement("market-message");
+    const categoryMessage = getElement("category-message");
+    const favoriteMessage = getElement("favorite-message");
+
+    const retryButton =
+        getElement<HTMLButtonElement>("retry-products");
+
+    const pagination = getElement("pagination");
+    const pageInfo = getElement("page-info");
+
+    const previousPage =
+        getElement<HTMLButtonElement>("previous-page");
+
+    const nextPage =
+        getElement<HTMLButtonElement>("next-page");
+
+    const filters: MarketFilters = {
+        page: 0,
+        size: 12,
+        sort: "publishedAt,desc"
+    };
+
+    let totalPages = 0;
+    let requestId = 0;
+
+    const currencyFormatter = new Intl.NumberFormat("es-ES", {
+        style: "currency",
+        currency: "EUR"
+    });
+
+    const saleStatusLabels: Record<SaleStatus, string> = {
+        DISPONIBLE: "Disponible",
+        RESERVADO: "Reservado",
+        ENTREGADO: "Entregado"
+    };
+
+    // Obtener el usuario una sola vez al entrar al mercado.
+    const currentUserPromise = getCurrentUser()
+        .then((user) => ({ user, failed: false }))
+        .catch(() => {
+            favoriteMessage.textContent =
+                "No se ha podido comprobar tu sesión.";
+
+            favoriteMessage.hidden = false;
+
+            return { user: null, failed: true };
+        });
+
+    function getCategoryIcon(name: string): string {
+        const normalized = name.toLowerCase();
+
+        if (normalized.includes("libro")) {
+            return "M4 19V5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1 0-4h14";
+        }
+
+        if (normalized.includes("apunte")) {
+            return "M6 3h12v18H6zM9 7h6M9 11h6M9 15h4";
+        }
+
+        if (normalized.includes("calculadora")) {
+            return "M5 3h14v18H5zM8 6h8v4H8zM8 14h1M12 14h1M16 14h1M8 17h1M12 17h1M16 17h1";
+        }
+
+        if (normalized.includes("mochila")) {
+            return "M9 6V4a3 3 0 0 1 6 0v2M5 10a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v11H5zM8 14h8v5H8z";
+        }
+
+        if (normalized.includes("papeler")) {
+            return "M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4";
+        }
+
+        if (normalized.includes("tecnolog")) {
+            return "M3 4h18v13H3zM12 17v4M8 21h8";
+        }
+
+        return "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z";
+    }
+
+    function updateActiveCategory() {
+        categoriesContainer
+            .querySelectorAll<HTMLButtonElement>(
+                ".category-button"
+            )
+            .forEach((button) => {
+                const selected =
+                    button.dataset.categoryId ===
+                    String(filters.categoryId ?? "");
+
+                button.setAttribute(
+                    "aria-pressed",
+                    String(selected)
+                );
+            });
+    }
+
+    function selectCategory(categoryId?: number) {
+        filters.categoryId = categoryId;
+
+        categoryFilter.value =
+            String(categoryId ?? "");
+
+        updateActiveCategory();
+
+        applyFilters();
+    }
+
+    function createCategoryButton(
+        name: string,
+        categoryId?: number
+    ) {
+        const fragment =
+            categoryTemplate.content.cloneNode(true) as DocumentFragment;
+
+        const button =
+            fragment.querySelector<HTMLButtonElement>(
+                ".category-button"
+            )!;
+
+        button.dataset.categoryId =
+            String(categoryId ?? "");
+
+        fragment.querySelector(".category-name")!
+            .textContent = name;
+
+        fragment.querySelector("svg path")!
+            .setAttribute("d", getCategoryIcon(name));
+
+        button.addEventListener("click", () => {
+            selectCategory(categoryId);
+        });
+
+        categoriesContainer.append(fragment);
+    }
+
+    async function loadCategories() {
+        categoriesContainer.replaceChildren();
+
+        categoryFilter.replaceChildren(
+            new Option("Categoría", "")
+        );
+
+        createCategoryButton("Todo");
+
+        categoryMessage.hidden = true;
+
+        try {
+            const categories: Category[] =
+                await getCategories();
+
+            categories.forEach((category) => {
+                createCategoryButton(
+                    category.name,
+                    category.categoryId
+                );
+
+                categoryFilter.add(
+                    new Option(
+                        category.name,
+                        String(category.categoryId)
+                    )
+                );
+            });
+
+            categoryFilter.value =
+                String(filters.categoryId ?? "");
+
+        } catch {
+            categoryMessage.textContent =
+                "No se han podido cargar las categorías.";
+
+            categoryMessage.hidden = false;
+        }
+
+        updateActiveCategory();
+    }
+
+    function formatPrice(item: AcademicItem): string {
+        if (item.listingType === "REGALO") {
+            return "Gratis";
+        }
+
+        if (item.listingType === "INTERCAMBIO") {
+            return "Intercambio";
+        }
+
+        if (item.price === null) {
+            return "Precio no disponible";
+        }
+
+        return currencyFormatter.format(item.price);
+    }
+
+    async function configureFavorite(
+        button: HTMLButtonElement,
+        itemId: number
+    ) {
+        const { user, failed } = await currentUserPromise;
+
+        if (!button.isConnected) return;
+
+        if (failed) {
+            button.title =
+                "No se ha podido comprobar tu sesión.";
+
+            return;
+        }
+
+        if (!user) {
+            button.disabled = false;
+
+            button.addEventListener("click", () => {
+                window.location.href = "/auth";
+            });
+
+            return;
+        }
+
+        let favorite = false;
+
+        function updateButton() {
+            button.setAttribute(
+                "aria-pressed",
+                String(favorite)
+            );
+
+            button.setAttribute(
+                "aria-label",
+                favorite
+                    ? "Quitar de favoritos"
+                    : "Añadir a favoritos"
+            );
+        }
+
+        try {
+            favorite = await isFavorite(
+                user.userId,
+                itemId
+            );
+
+            updateButton();
+            button.disabled = false;
+
+        } catch {
+            button.title =
+                "No se ha podido consultar este favorito.";
+
+            favoriteMessage.textContent =
+                "No se han podido cargar algunos favoritos.";
+
+            favoriteMessage.hidden = false;
+
+            return;
+        }
+
+        button.addEventListener("click", async () => {
+            if (button.disabled) return;
+
+            button.disabled = true;
+
+            favoriteMessage.hidden = true;
+
+            try {
+                if (favorite) {
+                    await removeFavorite(
+                        user.userId,
+                        itemId
+                    );
+                } else {
+                    await addFavorite(
+                        user.userId,
+                        itemId
+                    );
+                }
+
+                favorite = !favorite;
+
+                updateButton();
+
+            } catch {
+                favoriteMessage.textContent =
+                    "No se ha podido actualizar el favorito.";
+
+                favoriteMessage.hidden = false;
+
+            } finally {
+                button.disabled = false;
+            }
+        });
+    }
+
+    function renderProduct(item: AcademicItem) {
+        const fragment =
+            productTemplate.content.cloneNode(true) as DocumentFragment;
+
+        const image =
+            fragment.querySelector<HTMLImageElement>(
+                ".product-image"
+            )!;
+
+        const imageFallback =
+            fragment.querySelector<HTMLElement>(
+                ".image-fallback"
+            )!;
+
+        const imageLink =
+            fragment.querySelector<HTMLAnchorElement>(
+                ".product-image-link"
+            )!;
+
+        const purchaseButton =
+            fragment.querySelector<HTMLAnchorElement>(
+                ".product-button"
+            )!;
+
+        const favoriteButton =
+            fragment.querySelector<HTMLButtonElement>(
+                ".favorite-button"
+            )!;
+
+        const status =
+            fragment.querySelector<HTMLElement>(
+                ".product-status"
+            )!;
+
+        fragment.querySelector(".product-title")!
+            .textContent = item.title;
+
+        fragment.querySelector(".product-price")!
+            .textContent = formatPrice(item);
+
+        const detailUrl =
+            `/academicItem?id=${encodeURIComponent(item.itemId)}`;
+
+        imageLink.href = detailUrl;
+
+        imageLink.setAttribute(
+            "aria-label",
+            `Ver ${item.title}`
+        );
+
+        purchaseButton.href = detailUrl;
+
+        const mainImage = [...(item.images ?? [])]
+            .sort((a, b) => a.position - b.position)[0];
+
+        if (mainImage) {
+            const url = getImageUrl(mainImage.imageUrl);
+
+            if (url) {
+                image.addEventListener("error", () => {
+                    image.hidden = true;
+                    imageFallback.hidden = false;
+                });
+
+                image.src = url;
+                image.alt = item.title;
+
+                image.hidden = false;
+                imageFallback.hidden = true;
+            }
+        }
+
+        const canPurchase =
+            item.listingType === "VENTA" &&
+            item.saleStatus === "DISPONIBLE";
+
+        purchaseButton.textContent =
+            canPurchase ? "Comprar" : "Ver artículo";
+
+        if (item.saleStatus !== "DISPONIBLE") {
+            status.textContent =
+                saleStatusLabels[item.saleStatus];
+
+            status.hidden = false;
+        }
+
+        grid.append(fragment);
+
+        void configureFavorite(
+            favoriteButton,
+            item.itemId
+        );
+    }
+
+    async function loadProducts() {
+        const currentRequest = ++requestId;
+
+        message.textContent = "Cargando productos...";
+        message.hidden = false;
+
+        retryButton.hidden = true;
+        pagination.hidden = true;
+
+        grid.setAttribute("aria-busy", "true");
+        grid.replaceChildren();
+
+        try {
+            const response = await getAcademicItems({
+                ...filters
+            });
+
+            // Ignorar respuestas antiguas cuando el
+            // usuario cambia varios filtros rápidamente.
+            if (currentRequest !== requestId) return;
+
+            totalPages = response.totalPages;
+
+            response.content.forEach(renderProduct);
+
+            if (response.content.length === 0) {
+                message.textContent =
+                    "No hay productos con estos filtros.";
+            } else {
+                message.textContent =
+                    `${response.totalElements} productos encontrados`;
+            }
+
+            pagination.hidden = totalPages <= 1;
+
+            pageInfo.textContent =
+                `Página ${filters.page + 1} de ${totalPages}`;
+
+            previousPage.disabled = filters.page === 0;
+
+            nextPage.disabled =
+                filters.page >= totalPages - 1;
+
+        } catch (error) {
+            if (currentRequest !== requestId) return;
+
+            message.textContent =
+                error instanceof Error
+                    ? error.message
+                    : "No se han podido cargar los productos.";
+
+            retryButton.hidden = false;
+
+        } finally {
+            if (currentRequest === requestId) {
+                grid.setAttribute("aria-busy", "false");
+            }
+        }
+    }
+
+    function applyFilters() {
+        filters.page = 0;
+
+        void loadProducts();
+    }
+
+    categoryFilter.addEventListener("change", () => {
+        selectCategory(
+            categoryFilter.value
+                ? Number(categoryFilter.value)
+                : undefined
+        );
+    });
+
+    statusFilter.addEventListener("change", () => {
+        filters.saleStatus =
+            statusFilter.value
+                ? statusFilter.value as SaleStatus
+                : undefined;
+
+        applyFilters();
+    });
+
+    sortFilter.addEventListener("change", () => {
+        filters.sort = sortFilter.value;
+
+        applyFilters();
+    });
+
+    function validatePrice() {
+        const min = minPrice.valueAsNumber;
+        const max = maxPrice.valueAsNumber;
+
+        maxPrice.setCustomValidity(
+            Number.isFinite(min) &&
+            Number.isFinite(max) &&
+            min > max
+                ? "El precio máximo debe ser mayor o igual al mínimo."
+                : ""
+        );
+    }
+
+    minPrice.addEventListener("input", validatePrice);
+    maxPrice.addEventListener("input", validatePrice);
+
+    priceForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        validatePrice();
+
+        if (!priceForm.reportValidity()) return;
+
+        filters.minPrice =
+            minPrice.value === ""
+                ? undefined
+                : minPrice.valueAsNumber;
+
+        filters.maxPrice =
+            maxPrice.value === ""
+                ? undefined
+                : maxPrice.valueAsNumber;
+
+        priceDetails.open = false;
+
+        applyFilters();
+    });
+
+    filtersToggle.addEventListener("click", () => {
+        filterControls.hidden = !filterControls.hidden;
+
+        filtersToggle.setAttribute(
+            "aria-expanded",
+            String(!filterControls.hidden)
+        );
+
+        if (filterControls.hidden) {
+            priceDetails.open = false;
+        }
+    });
+
+    clearFilters.addEventListener("click", () => {
+        filters.minPrice = undefined;
+        filters.maxPrice = undefined;
+        filters.saleStatus = undefined;
+        filters.categoryId = undefined;
+        filters.sort = "publishedAt,desc";
+
+        priceForm.reset();
+        maxPrice.setCustomValidity("");
+
+        priceDetails.open = false;
+
+        categoryFilter.value = "";
+        statusFilter.value = "";
+        sortFilter.value = filters.sort;
+
+        updateActiveCategory();
+
+        applyFilters();
+    });
+
+    previousPage.addEventListener("click", () => {
+        if (filters.page > 0) {
+            filters.page--;
+
+            void loadProducts();
+        }
+    });
+
+    nextPage.addEventListener("click", () => {
+        if (filters.page < totalPages - 1) {
+            filters.page++;
+
+            void loadProducts();
+        }
+    });
+
+    retryButton.addEventListener("click", () => {
+        void loadCategories();
+        void loadProducts();
+    });
+
+    void loadCategories();
+    void loadProducts();
+</script>
+
+
+<style>
+    .market,
+    .market * {
+        box-sizing: border-box;
+    }
+
+    .market {
+        width: 100%;
+        padding: 25px 1.2% 60px;
+
+        color: #172e36;
+        font-family: "Poppins", Arial, sans-serif;
+    }
+
+    /* Categorías */
+
+    .market-categories {
+        display: flex;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 25px;
+
+        margin-bottom: 40px;
+    }
+
+    .category-button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 9px;
+
+        max-width: 110px;
+        padding: 0;
+        border: none;
+
+        background-color: transparent;
+        color: #172e36;
+
+        font-family: inherit;
+        font-size: 13px;
+        text-align: center;
+
+        cursor: pointer;
+    }
+
+    .category-icon {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        width: 64px;
+        height: 64px;
+
+        border-radius: 50%;
+        background-color: #bffbd9;
+        color: #489463;
+
+        transition:
+            background-color 0.2s,
+            color 0.2s,
+            transform 0.2s;
+    }
+
+    .category-icon svg {
+        display: block;
+        width: 28px;
+        height: 28px;
+    }
+
+    .category-button:hover .category-icon {
+        background-color: #92cdaa;
+        color: #08331c;
+
+        transform: translateY(-3px);
+    }
+
+    .category-button[aria-pressed="true"] .category-icon {
+        background-color: #489463;
+        color: #ffffff;
+    }
+
+    /* Barra de filtros */
+
+    .market-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+
+        margin-bottom: 25px;
+    }
+
+    .filter-group,
+    .filter-controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .filters-button,
+    .filter-control {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+
+        min-height: 38px;
+        padding: 9px 18px;
+
+        border: 1px solid #bedfcd;
+        border-radius: 999px;
+
+        background-color: transparent;
+        color: #172e36;
+
+        font-family: inherit;
+        font-size: 13px;
+
+        cursor: pointer;
+
+        transition:
+            background-color 0.2s,
+            color 0.2s;
+    }
+
+    .filters-button {
+        border-color: #489463;
+        background-color: #489463;
+        color: #ffffff;
+    }
+
+    .filters-button svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    .filters-button:hover {
+        background-color: #33764a;
+    }
+
+    .filter-control:hover {
+        background-color: #d6efdf;
+    }
+
+    select.filter-control {
+        max-width: 100%;
+        padding-right: 20px;
+    }
+
+    .clear-filters {
+        padding: 8px;
+        border: none;
+
+        background-color: transparent;
+        color: #33764a;
+
+        font-family: inherit;
+        font-size: 13px;
+
+        cursor: pointer;
+    }
+
+    .clear-filters:hover {
+        text-decoration: underline;
+    }
+
+    /* Desplegable de precio */
+
+    .price-filter {
+        position: relative;
+    }
+
+    .price-filter summary {
+        list-style: none;
+    }
+
+    .price-filter summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .price-filter summary::after {
+        content: "";
+
+        width: 6px;
+        height: 6px;
+
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+
+        transform: rotate(45deg);
+        margin: -3px 2px 0 5px;
+    }
+
+    .price-filter[open] summary::after {
+        transform: rotate(225deg);
+        margin-top: 3px;
+    }
+
+    .price-panel {
+        position: absolute;
+        top: calc(100% + 10px);
+        left: 0;
+
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+
+        width: min(250px, 75vw);
+        padding: 20px;
+
+        border: 1px solid #bedfcd;
+        border-radius: 18px;
+
+        background-color: #ecfdf3;
+
+        box-shadow: 0 8px 24px rgba(8, 51, 28, 0.12);
+
+        z-index: 20;
+    }
+
+    .price-panel label {
+        font-size: 13px;
+    }
+
+    .price-panel input {
+        width: 100%;
+        padding: 10px 12px;
+
+        border: 1px solid #bedfcd;
+        border-radius: 8px;
+
+        background-color: #ffffff;
+        color: #172e36;
+
+        font-family: inherit;
+        font-size: 14px;
+    }
+
+    .price-panel input:focus {
+        outline: 2px solid #92cdaa;
+    }
+
+    /* Cuadrícula de productos */
+
+    .product-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+
+        gap: clamp(24px, 5vw, 75px);
+
+        width: 100%;
+    }
+
+    /* Mensajes y paginación */
+
+    .market-message {
+        margin: 0 0 22px;
+        color: #426d51;
+        font-size: 14px;
+    }
+
+    #retry-products {
+        margin-bottom: 25px;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+
+        margin-top: 45px;
+
+        font-size: 14px;
+    }
+
+    .pagination button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    summary:focus-visible {
+        outline: 2px solid #489463;
+        outline-offset: 3px;
+    }
+
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+
+        padding: 0;
+        margin: -1px;
+
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+
+    /* Tablets */
+
+    @media (max-width: 1024px) {
+        .product-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 25px;
+        }
+
+        .market-categories {
+            gap: 20px;
+        }
+    }
+
+    /* Móviles */
+
+    @media (max-width: 560px) {
+        .market {
+            padding: 15px 0 35px;
+        }
+
+        .market-categories {
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .category-button {
+            max-width: 85px;
+            font-size: 11px;
+        }
+
+        .category-icon {
+            width: 48px;
+            height: 48px;
+        }
+
+        .category-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .market-toolbar {
+            align-items: flex-start;
+        }
+
+        .filter-group,
+        .filter-controls {
+            gap: 8px;
+        }
+
+        .filters-button,
+        .filter-control {
+            font-size: 12px;
+            padding: 9px 12px;
+        }
+
+        .product-grid {
+            grid-template-columns: 1fr;
+            gap: 22px;
+        }
+
+        .pagination {
+            gap: 10px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .category-icon,
+        .filters-button,
+        .filter-control {
+            transition: none;
+        }
+
+        .category-button:hover .category-icon {
+            transform: none;
+        }
+    }
+</style>
