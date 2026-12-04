@@ -1,0 +1,331 @@
+---
+import PromotionCard from './PromotionCard.astro';
+---
+
+<section class="promotions-page" aria-labelledby="promotions-title">
+	<header class="promotions-heading">
+		<h1 id="promotions-title">Promociones</h1>
+		<p>Descubre descuentos y códigos promocionales para estudiantes</p>
+	</header>
+
+	<div class="promotions-toolbar">
+		<div class="filter-group">
+			<button
+				id="filters-toggle"
+				class="filter-toggle"
+				type="button"
+				aria-controls="promotion-filters"
+				aria-expanded="true"
+			>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+					<path d="M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6" />
+				</svg>
+				Filtros
+			</button>
+
+			<div id="promotion-filters" class="promotion-filters">
+				<label class="sr-only" for="discount-filter">Descuento mínimo</label>
+				<select id="discount-filter" class="filter-select">
+					<option value="">Descuento</option>
+					<option value="10">10% o más</option>
+					<option value="20">20% o más</option>
+					<option value="25">25% o más</option>
+					<option value="30">30% o más</option>
+					<option value="50">50% o más</option>
+				</select>
+
+				<label class="sr-only" for="promotion-category-filter">Categoría</label>
+				<select id="promotion-category-filter" class="filter-select">
+					<option value="">Categoría</option>
+				</select>
+
+				<button id="clear-promotion-filters" class="clear-filters" type="button">Limpiar</button>
+			</div>
+		</div>
+
+		<label class="sr-only" for="promotion-sort">Ordenar promociones</label>
+		<select id="promotion-sort" class="filter-select sort-select">
+			<option value="startDate,desc">Ordenar: Más recientes</option>
+			<option value="discountPercentage,desc">Mayor descuento</option>
+			<option value="discountPrice,asc">Menor precio</option>
+			<option value="endDate,asc">Caducan antes</option>
+		</select>
+	</div>
+
+	<p id="promotion-filter-message" class="filter-message" role="status" hidden></p>
+	<p id="promotion-message" class="promotion-message" role="status" aria-live="polite">Cargando promociones...</p>
+
+	<div id="promotion-grid" class="promotion-grid" aria-live="polite"></div>
+	<button id="load-more-promotions" class="load-more" type="button" hidden>Cargar más promociones</button>
+	<p id="copy-message" class="copy-message" role="status" aria-live="polite" hidden></p>
+
+	<PromotionCard />
+</section>
+
+<script>
+	import { getPromotionCategories, getPromotions } from '../../services/promotionService';
+	import type { Promotion, PromotionCategory, PromotionFilters } from '../../types/promotion';
+
+	const grid = getElement<HTMLDivElement>('#promotion-grid');
+	const template = getElement<HTMLTemplateElement>('#promotion-card-template');
+	const message = getElement<HTMLParagraphElement>('#promotion-message');
+	const filterMessage = getElement<HTMLParagraphElement>('#promotion-filter-message');
+	const copyMessage = getElement<HTMLParagraphElement>('#copy-message');
+	const filtersPanel = getElement<HTMLDivElement>('#promotion-filters');
+	const filtersToggle = getElement<HTMLButtonElement>('#filters-toggle');
+	const discountFilter = getElement<HTMLSelectElement>('#discount-filter');
+	const categoryFilter = getElement<HTMLSelectElement>('#promotion-category-filter');
+	const sortFilter = getElement<HTMLSelectElement>('#promotion-sort');
+	const clearFilters = getElement<HTMLButtonElement>('#clear-promotion-filters');
+	const loadMoreButton = getElement<HTMLButtonElement>('#load-more-promotions');
+
+	const pageSize = 12;
+	let page = 0;
+	let isLoading = false;
+	let requestVersion = 0;
+	let lastPage = false;
+	let categories: PromotionCategory[] = [];
+
+	function getElement<T extends HTMLElement>(selector: string): T {
+		const element = document.querySelector<T>(selector);
+		if (!element) throw new Error(`No se encontró el elemento requerido: ${selector}`);
+		return element;
+	}
+
+	function setMessage(element: HTMLElement, text: string, isError = false): void {
+		element.textContent = text;
+		element.classList.toggle('message-error', isError);
+		element.hidden = !text;
+	}
+
+	function getCategoryName(categoryId: number): string {
+		return categories.find((category) => category.categoryId === categoryId)?.name || 'Otras ofertas';
+	}
+
+	function normalizedText(value: string): string {
+		return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+	}
+
+	function getIconPath(promotion: Promotion, categoryName: string): string {
+		const value = normalizedText(`${categoryName} ${promotion.title} ${promotion.description}`);
+		if (/cafe|comida|bebida|bolleria/.test(value)) return '/images/cafe.png';
+		if (/cine|ocio|entrada|video/.test(value)) return '/images/boton-de-reproduccion.png';
+		if (/libro|lectura/.test(value)) return '/images/libro.png';
+		if (/tecnolog|ordenador|informat|electron/.test(value)) return '/images/monitor2.png';
+		if (/papel|escolar|lapiz|material/.test(value)) return '/images/lapiz.png';
+		if (/mochila|estuche/.test(value)) return '/images/etiqueta.png';
+		return '/images/sticky-note.png';
+	}
+
+	function remainingText(endDate: string): string {
+		const date = new Date(`${endDate}T23:59:59`);
+		if (Number.isNaN(date.getTime())) return 'Vigencia no disponible';
+		const days = Math.ceil((date.getTime() - Date.now()) / 86400000);
+		if (days < 0) return 'Promoción caducada';
+		if (days === 0) return 'Último día';
+		return `Quedan ${days} días`;
+	}
+
+	function isCurrent(promotion: Promotion): boolean {
+		const now = new Date();
+		const today = [
+			now.getFullYear(),
+			String(now.getMonth() + 1).padStart(2, '0'),
+			String(now.getDate()).padStart(2, '0'),
+		].join('-');
+		return promotion.startDate <= today && promotion.endDate >= today;
+	}
+
+	function formatPrice(value: number | null): string {
+		if (value === null || !Number.isFinite(Number(value))) return '';
+		return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(value);
+	}
+
+	function appendPromotion(promotion: Promotion): void {
+		const fragment = template.content.cloneNode(true) as DocumentFragment;
+		const card = fragment.querySelector<HTMLElement>('.promotion-card');
+		if (!card) throw new Error('La plantilla de promoción no contiene una tarjeta.');
+
+		const categoryName = getCategoryName(promotion.categoryId);
+		const icon = card.querySelector<HTMLImageElement>('.promotion-icon');
+		const title = card.querySelector<HTMLElement>('.promotion-title');
+		const category = card.querySelector<HTMLElement>('.promotion-category');
+		const discount = card.querySelector<HTMLElement>('.promotion-discount');
+		const description = card.querySelector<HTMLElement>('.promotion-description');
+		const remaining = card.querySelector<HTMLElement>('.promotion-remaining');
+		const codeButton = card.querySelector<HTMLButtonElement>('.promotion-code');
+		const codeText = card.querySelector<HTMLElement>('.promotion-code-text');
+		const noCode = card.querySelector<HTMLElement>('.promotion-no-code');
+		const pricePanel = card.querySelector<HTMLElement>('.promotion-price');
+		const discountPrice = card.querySelector<HTMLElement>('.promotion-discount-price');
+		const originalPrice = card.querySelector<HTMLElement>('.promotion-original-price');
+
+		if (!icon || !title || !category || !discount || !description || !remaining
+			|| !codeButton || !codeText || !noCode || !pricePanel || !discountPrice || !originalPrice) {
+			throw new Error('La plantilla de promoción está incompleta.');
+		}
+
+		icon.src = getIconPath(promotion, categoryName);
+		title.textContent = promotion.title;
+		category.textContent = categoryName;
+		discount.textContent = `${promotion.discountPercentage}% de descuento`;
+		description.textContent = promotion.description;
+		remaining.textContent = remainingText(promotion.endDate);
+
+		if (promotion.promoCode?.trim()) {
+			codeText.textContent = promotion.promoCode;
+			codeButton.dataset.copyCode = promotion.promoCode;
+			codeButton.setAttribute('aria-label', `Copiar código ${promotion.promoCode}`);
+		} else {
+			codeButton.hidden = true;
+			noCode.hidden = false;
+		}
+
+		if (promotion.discountPrice !== null) {
+			discountPrice.textContent = formatPrice(promotion.discountPrice);
+			originalPrice.textContent = formatPrice(promotion.originalPrice);
+			pricePanel.hidden = false;
+			originalPrice.hidden = promotion.originalPrice === null;
+		}
+
+		grid.append(fragment);
+	}
+
+	function getFilters(): PromotionFilters {
+		const filters: PromotionFilters = {
+			page,
+			size: pageSize,
+			sort: sortFilter.value,
+		};
+		if (discountFilter.value) filters.minDiscountPercentage = Number(discountFilter.value);
+		if (categoryFilter.value) filters.categoryId = Number(categoryFilter.value);
+		return filters;
+	}
+
+	async function loadPromotions(reset: boolean): Promise<void> {
+		if (isLoading && !reset) return;
+		const version = ++requestVersion;
+		if (reset) {
+			page = 0;
+			grid.replaceChildren();
+			loadMoreButton.hidden = true;
+		}
+
+		isLoading = true;
+		loadMoreButton.disabled = true;
+		setMessage(message, 'Cargando promociones...');
+
+		try {
+			const response = await getPromotions(getFilters());
+			if (version !== requestVersion) return;
+
+			const activePromotions = response.content.filter(isCurrent);
+			for (const promotion of activePromotions) appendPromotion(promotion);
+
+			lastPage = response.last;
+			loadMoreButton.hidden = lastPage;
+			if (grid.childElementCount > 0) {
+				message.hidden = true;
+			} else {
+				setMessage(
+					message,
+					lastPage
+						? 'No hay promociones vigentes con estos filtros.'
+						: 'No hay promociones vigentes en esta página. Puedes cargar más.',
+				);
+			}
+		} catch (error) {
+			if (version !== requestVersion) return;
+			setMessage(
+				message,
+				error instanceof Error ? error.message : 'No se pudieron cargar las promociones.',
+				true,
+			);
+			loadMoreButton.hidden = true;
+		} finally {
+			if (version === requestVersion) {
+				isLoading = false;
+				loadMoreButton.disabled = false;
+			}
+		}
+	}
+
+	async function loadCategories(): Promise<void> {
+		try {
+			categories = await getPromotionCategories();
+			for (const category of categories) {
+				const option = document.createElement('option');
+				option.value = String(category.categoryId);
+				option.textContent = category.name;
+				categoryFilter.append(option);
+			}
+		} catch (error) {
+			setMessage(
+				filterMessage,
+				error instanceof Error ? `No se pudieron cargar las categorías: ${error.message}` : 'No se pudieron cargar las categorías.',
+				true,
+			);
+		}
+	}
+
+	async function copyCode(code: string): Promise<void> {
+		if (navigator.clipboard?.writeText) {
+			await navigator.clipboard.writeText(code);
+			return;
+		}
+
+		const input = document.createElement('textarea');
+		input.value = code;
+		input.setAttribute('readonly', '');
+		input.style.position = 'fixed';
+		input.style.opacity = '0';
+		document.body.append(input);
+		input.select();
+		const copied = document.execCommand('copy');
+		input.remove();
+		if (!copied) throw new Error('El navegador no ha permitido copiar el código.');
+	}
+
+	filtersToggle.addEventListener('click', () => {
+		filtersPanel.hidden = !filtersPanel.hidden;
+		filtersToggle.setAttribute('aria-expanded', String(!filtersPanel.hidden));
+	});
+
+	discountFilter.addEventListener('change', () => loadPromotions(true));
+	categoryFilter.addEventListener('change', () => loadPromotions(true));
+	sortFilter.addEventListener('change', () => loadPromotions(true));
+	clearFilters.addEventListener('click', () => {
+		discountFilter.value = '';
+		categoryFilter.value = '';
+		sortFilter.value = 'startDate,desc';
+		filterMessage.hidden = true;
+		loadPromotions(true);
+	});
+
+	loadMoreButton.addEventListener('click', () => {
+		if (!lastPage && !isLoading) {
+			page += 1;
+			loadPromotions(false);
+		}
+	});
+
+	grid.addEventListener('click', async (event) => {
+		if (!(event.target instanceof Element)) return;
+		const button = event.target.closest<HTMLButtonElement>('[data-copy-code]');
+		if (!button?.dataset.copyCode) return;
+
+		try {
+			await copyCode(button.dataset.copyCode);
+			setMessage(copyMessage, `Código ${button.dataset.copyCode} copiado al portapapeles.`);
+		} catch (error) {
+			setMessage(
+				copyMessage,
+				error instanceof Error ? `${error.message} Puedes copiarlo manualmente.` : 'No se pudo copiar el código. Puedes copiarlo manualmente.',
+				true,
+			);
+		}
+	});
+
+	void loadCategories();
+	void loadPromotions(true);
+</script>

@@ -1,0 +1,222 @@
+<template id="promotion-card-template">
+	<article class="promotion-card">
+		<div class="promotion-art">
+			<span class="promotion-badge">Promoción</span>
+			<img class="promotion-icon" alt="" />
+			<span class="promotion-remaining"></span>
+		</div>
+
+		<div class="promotion-content">
+			<h2 class="promotion-title"></h2>
+			<div class="promotion-details">
+				<span class="promotion-category"></span>
+				<span class="promotion-discount"></span>
+			</div>
+			<p class="promotion-description"></p>
+
+			<div class="promotion-footer">
+				<button class="promotion-code" type="button">
+					<img src="/images/sticky-note.png" alt="" />
+					<span class="promotion-code-text"></span>
+				</button>
+				<span class="promotion-no-code" hidden>Sin código</span>
+
+				<div class="promotion-price" hidden>
+					<span class="promotion-discount-price"></span>
+					<span class="promotion-original-price"></span>
+				</div>
+			</div>
+		</div>
+	</article>
+</template>
+
+<style>
+	.promotion-card,
+	.promotion-card * {
+		box-sizing: border-box;
+	}
+
+	.promotion-card {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		overflow: hidden;
+		border: 1px solid #d6ebde;
+		border-radius: 12px;
+		background: #fafffc;
+		box-shadow: 0 5px 14px rgba(34, 73, 52, 0.1);
+		transition: transform 0.2s ease, box-shadow 0.2s ease;
+	}
+
+	.promotion-card:hover {
+		transform: translateY(-3px);
+		box-shadow: 0 9px 22px rgba(34, 73, 52, 0.14);
+	}
+
+	.promotion-art {
+		position: relative;
+		display: flex;
+		min-height: 170px;
+		align-items: center;
+		justify-content: center;
+		background: #ffe2c9;
+	}
+
+	.promotion-icon {
+		width: 54px;
+		height: 54px;
+		object-fit: contain;
+	}
+
+	.promotion-badge {
+		position: absolute;
+		top: 10px;
+		right: 10px;
+		padding: 4px 10px;
+		border-radius: 999px;
+		background: #fafffc;
+		color: #252b49;
+		font-size: 10px;
+	}
+
+	.promotion-remaining {
+		position: absolute;
+		bottom: 10px;
+		left: 10px;
+		padding: 4px 9px;
+		border-radius: 999px;
+		background: #252b49;
+		color: #fff;
+		font-size: 10px;
+	}
+
+	.promotion-content {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 8px;
+		padding: 14px;
+	}
+
+	.promotion-title {
+		margin: 0;
+		color: #2f7a4b;
+		font-size: 16px;
+		font-weight: 700;
+		line-height: 1.35;
+	}
+
+	.promotion-details {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.promotion-category,
+	.promotion-discount {
+		padding: 3px 8px;
+		border-radius: 4px;
+		background: #dff7e8;
+		color: #2f7a4b;
+		font-size: 10px;
+	}
+
+	.promotion-discount {
+		font-weight: 700;
+	}
+
+	.promotion-description {
+		display: -webkit-box;
+		margin: 0;
+		overflow: hidden;
+		color: #6b7390;
+		font-size: 11px;
+		line-height: 1.4;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+
+	.promotion-footer {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		margin-top: auto;
+		padding-top: 2px;
+	}
+
+	.promotion-code {
+		display: inline-flex;
+		max-width: 62%;
+		align-items: center;
+		gap: 6px;
+		padding: 5px 8px;
+		border: 1px dashed #4d9968;
+		border-radius: 5px;
+		background: #ebfff2;
+		color: #2f7a4b;
+		cursor: pointer;
+		font: inherit;
+		font-size: 10px;
+	}
+
+	.promotion-code:hover {
+		background: #dff7e8;
+	}
+
+	.promotion-code:focus-visible {
+		outline: 2px solid #2f7a4b;
+		outline-offset: 2px;
+	}
+
+	.promotion-code img {
+		width: 12px;
+		height: 12px;
+		object-fit: contain;
+	}
+
+	.promotion-code-text {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.promotion-no-code {
+		color: #6b7390;
+		font-size: 10px;
+	}
+
+	.promotion-price {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 1px;
+		white-space: nowrap;
+	}
+
+	.promotion-discount-price {
+		color: #252b49;
+		font-size: 12px;
+		font-weight: 700;
+	}
+
+	.promotion-original-price {
+		color: #6b7390;
+		font-size: 10px;
+		text-decoration: line-through;
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.promotion-card {
+			transition: none;
+		}
+
+		.promotion-card:hover {
+			transform: none;
+		}
+	}
+</style>
