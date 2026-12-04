@@ -13,7 +13,7 @@ const API_URL = (
     import.meta.env.PUBLIC_API_URL || ""
 ).replace(/\/+$/, "");
 
-async function request<T>(
+export async function request<T>(
     endpoint: string,
     options: RequestInit = {}
 ): Promise<T> {
