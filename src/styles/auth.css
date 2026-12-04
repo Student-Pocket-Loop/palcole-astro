@@ -1,8 +1,8 @@
 
 .auth-screen {
-    --auth-primary: #007a78;
-    --auth-light: #e5f1f1;
-    --auth-background: #f2f8f8;
+    --auth-primary: var(--color-green-dark);
+    --auth-light: var(--color-green-label);
+    --auth-background: var(--color-page);
 
     min-height: 100vh;
     background-color: var(--auth-background);
@@ -137,11 +137,11 @@
 }
 
 .auth-message.success {
-    color: #218344;
+    color: var(--color-green-dark);
 }
 
 .auth-message.error {
-    color: #c62828;
+    color: var(--color-reserved);
 }
 
 .auth-button:disabled {

@@ -11,7 +11,7 @@
                C300 185 600 0 820 15
                C1010 25 1135 235 1135 400
                Z"
-            fill="#73b6b5"
+            fill="var(--color-green-soft)"
         />
     </svg>
 
@@ -33,7 +33,7 @@
                         C206 119 133 119 76 112
                         C28 107 1 86 7 51
                         Z"
-                        fill="#ffc745"
+                        fill="var(--color-peach)"
                     />
                 </svg>
                 ahorra
@@ -88,8 +88,8 @@
         width: 100%;
         min-height: calc(100svh - var(--navbar-height, 88px));
 
-        background-color: #e5f1f1;
-        color: #00514f;
+        background-color: var(--color-green-label);
+        color: var(--color-logo);
 
         overflow: hidden;
     }
@@ -152,10 +152,10 @@
 
         padding: 14px 22px;
 
-        background-color: #ffc745;
-        color: #00514f;
+        background-color: var(--color-peach);
+        color: var(--color-logo);
 
-        border: 2px solid #ffc745;
+        border: 2px solid var(--color-peach);
         border-radius: 999px;
 
         font-size: clamp(14px, 1.4vw, 20px);
@@ -176,13 +176,13 @@
     }
 
     .hero-button:hover {
-        background-color: #e5f1f1;
-        color: #ffc745;
-        border-color: #ffc745;
+        background-color: var(--color-green-label);
+        color: var(--color-reserved);
+        border-color: var(--color-reserved);
     }
 
     .hero-button:focus-visible {
-        outline: 2px solid #00514f;
+        outline: 2px solid var(--color-logo);
         outline-offset: 4px;
     }
 

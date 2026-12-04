@@ -4,13 +4,13 @@
 }
 
 .catalog-page {
-    --catalog-background: #ecfdf3;
-    --catalog-primary: #489463;
-    --catalog-primary-hover: #33764a;
-    --catalog-light: #bffbd9;
-    --catalog-border: #bedfcd;
-    --catalog-text: #172e36;
-    --catalog-secondary-text: #426d51;
+    --catalog-background: var(--color-page);
+    --catalog-primary: var(--color-green-dark);
+    --catalog-primary-hover: var(--color-logo);
+    --catalog-light: var(--color-mint);
+    --catalog-border: var(--color-border);
+    --catalog-text: var(--color-text);
+    --catalog-secondary-text: var(--color-text-secondary);
 
     width: 100%;
     padding: 25px 1.2% 60px;

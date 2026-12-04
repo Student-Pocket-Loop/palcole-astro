@@ -19,9 +19,34 @@ const {
     <div class="feature-icon" aria-hidden="true">
         {
             variant === "market" ? (
-                <span class="recycle-icon">♻</span>
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-2.75L7 9.5" />
+                    <path d="M1.5 11 7 9.5 8.5 15" />
+                    <path d="M10 5.5 10.815 4a1.83 1.83 0 0 1 3.14 0L17 9.5" />
+                    <path d="m11.5 8 5.5 1.5L18.5 4" />
+                    <path d="m18.6 12.5 2.155 3.75a1.83 1.83 0 0 1-1.57 2.75H11" />
+                    <path d="m14 16-3 3 3 3" />
+                </svg>
             ) : (
-                <span class="percent-icon">%</span>
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <circle cx="7" cy="7" r="2.5" />
+                    <circle cx="17" cy="17" r="2.5" />
+                    <path d="M5 19 19 5" />
+                </svg>
             )
         }
     </div>
@@ -51,9 +76,9 @@ const {
     .feature-card {
         box-sizing: border-box;
 
-        --card-background: #e5f1f1;
-        --card-accent: #73b6b5;
-        --icon-color: #00514f;
+        --card-background: var(--color-green-label);
+        --card-accent: var(--color-green-soft);
+        --icon-color: var(--color-logo);
 
         position: relative;
         display: flex;
@@ -66,7 +91,7 @@ const {
 
         border-radius: 30px;
         background-color: var(--card-background);
-        color: #00514f;
+        color: var(--color-logo);
         text-decoration: none;
 
         transition:
@@ -75,18 +100,18 @@ const {
     }
 
     .feature-card.promotions {
-        --card-background: #ffeec7;
-        --card-accent: #ffc745;
-        --icon-color: #bd5000;
+        --card-background: var(--color-peach);
+        --card-accent: var(--color-reserved);
+        --icon-color: var(--color-card);
     }
 
     .feature-card:hover {
         transform: translateY(-4px);
-        box-shadow: 0 8px 20px rgba(0, 81, 79, 0.08);
+        box-shadow: 0 8px 20px color-mix(in srgb, var(--color-logo) 8%, transparent);
     }
 
     .feature-card:focus-visible {
-        outline: 2px solid #00514f;
+        outline: 2px solid var(--color-logo);
         outline-offset: 4px;
     }
 
@@ -104,12 +129,11 @@ const {
         color: var(--icon-color);
     }
 
-    .recycle-icon,
-    .percent-icon {
-        font-family: Arial, sans-serif;
-        font-size: clamp(40px, 5vw, 85px);
-        font-weight: 700;
-        line-height: 1;
+    .feature-icon svg {
+        display: block;
+        width: 70%;
+        height: auto;
+        aspect-ratio: 1;
     }
 
     .feature-content {
