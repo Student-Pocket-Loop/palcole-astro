@@ -1,7 +1,8 @@
+
 ---
 interface Props {
-    active?: "inicio" | "favoritos" | "vender" |
-             "buzon" | "promociones" | "perfil";
+    active?: "inicio" | "mercado" | "favoritos" |
+             "vender" | "buzon" | "promociones" | "perfil";
     profileHref?: string;
 }
 
@@ -12,6 +13,7 @@ const {
 
 const navItems = [
     { key: "inicio", label: "Inicio", href: "/" },
+    { key: "mercado", label: "Mercado", href: "/market" },
     { key: "favoritos", label: "Favoritos", href: "/favorites" },
     { key: "vender", label: "Vender", href: "/sell" },
     { key: "buzon", label: "Buzón", href: "/inbox" },
@@ -20,58 +22,293 @@ const navItems = [
 ---
 
 <header class="navbar-wrapper">
+
     <div class="navbar-inner">
-        <a
-            href="/"
-            class="navbar-brand"
-            aria-label="Ir al inicio de PalCole"
-        >
-            <img
-                src="/images/logo.png"
-                alt="Logo de PalCole"
-                class="navbar-logo"
-            />
-        </a>
 
-        <div class="navbar-actions">
-            <nav class="navbar-menu" aria-label="Navegación principal">
-                {
-                    navItems.map((item) => (
-                        <a
-                            href={item.href}
-                            class:list={[
-                                "navbar-link",
-                                { active: active === item.key }
-                            ]}
-                        >
-                            {item.label}
-                        </a>
-                    ))
-                }
-            </nav>
+        <div class="navbar-disclosure">
 
-            <a
-                href={profileHref}
-                class="navbar-profile"
-                aria-label="Ir al perfil"
+            <button
+                type="button"
+                class="navbar-toggle"
+                aria-label="Abrir menú"
+                aria-controls="navbar-content"
+                aria-expanded="false"
+                inert
             >
                 <svg
                     viewBox="0 0 24 24"
-                    class="profile-icon"
+                    class="menu-icon"
                     aria-hidden="true"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="butt"
                 >
-                    <circle cx="12" cy="6.8" r="5" />
-                    <path d="M2.8 21 A9.2 9.2 0 0 1 21.2 21" />
+                    <path d="M4 6h16" />
+                    <path d="M4 12h16" />
+                    <path d="M4 18h16" />
                 </svg>
-            </a>
+            </button>
+
+            <div
+                id="navbar-content"
+                class="navbar-content"
+            >
+
+                <a
+                    href="/"
+                    class="navbar-brand"
+                    aria-label="Ir al inicio de PalCole"
+                >
+                    <img
+                        src="/images/logo.png"
+                        alt="Logo de PalCole"
+                        class="navbar-logo"
+                    />
+                </a>
+
+                <div class="navbar-actions">
+
+                    <nav
+                        class="navbar-menu"
+                        aria-label="Navegación principal"
+                    >
+                        {
+                            navItems.map((item) => (
+                                <a
+                                    href={item.href}
+                                    class:list={[
+                                        "navbar-link",
+                                        { active: active === item.key }
+                                    ]}
+                                    aria-current={
+                                        active === item.key
+                                            ? "page"
+                                            : undefined
+                                    }
+                                >
+                                    {item.label}
+                                </a>
+                            ))
+                        }
+                    </nav>
+
+                    <a
+                        href={profileHref}
+                        class="navbar-profile"
+                        aria-label="Ir al perfil"
+                        aria-current={
+                            active === "perfil"
+                                ? "page"
+                                : undefined
+                        }
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            class="profile-icon"
+                            aria-hidden="true"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="butt"
+                        >
+                            <circle cx="12" cy="6.8" r="5" />
+                            <path d="M2.8 21 A9.2 9.2 0 0 1 21.2 21" />
+                        </svg>
+                    </a>
+
+                </div>
+
+            </div>
+
         </div>
+
     </div>
+
 </header>
 
+<script>
+    const disclosures = document.querySelectorAll<HTMLElement>(
+        ".navbar-disclosure"
+    );
+
+    disclosures.forEach((disclosure) => {
+        const content = disclosure.querySelector<HTMLElement>(
+            ".navbar-content"
+        );
+
+        const toggle = disclosure.querySelector<HTMLButtonElement>(
+            ".navbar-toggle"
+        );
+
+        if (!content || !toggle) return;
+
+        const mobile = window.matchMedia("(max-width: 1024px)");
+
+        let compact = false;
+        let expanded = true;
+
+        function setMenuState(
+            nextCompact: boolean,
+            nextExpanded: boolean
+        ) {
+            if (!content || !toggle) return;
+
+            const focusedElement = document.activeElement;
+
+            compact = nextCompact;
+            expanded = nextExpanded;
+
+            disclosure.classList.toggle(
+                "is-compact",
+                compact
+            );
+
+            disclosure.classList.toggle(
+                "is-open",
+                expanded
+            );
+
+            toggle.setAttribute(
+                "aria-expanded",
+                String(expanded)
+            );
+
+            toggle.setAttribute(
+                "aria-label",
+                expanded ? "Cerrar menú" : "Abrir menú"
+            );
+
+            if (compact) {
+                toggle.inert = false;
+            }
+
+            if (expanded) {
+                content.inert = false;
+            }
+
+            if (
+                !expanded &&
+                content.contains(focusedElement)
+            ) {
+                toggle.focus({ preventScroll: true });
+            }
+
+            if (
+                !compact &&
+                focusedElement === toggle
+            ) {
+                const link = content.querySelector<HTMLAnchorElement>(
+                    ".navbar-link.active, .navbar-link"
+                );
+
+                link?.focus({ preventScroll: true });
+            }
+
+            content.inert = !expanded;
+            toggle.inert = !compact;
+        }
+
+        function closeMenu() {
+            if (compact && expanded) {
+                setMenuState(true, false);
+            }
+        }
+
+        function updateScrollState() {
+            const shouldCompact =
+                mobile.matches ||
+                (
+                    compact
+                        ? window.scrollY > 24
+                        : window.scrollY > 64
+                );
+
+            if (shouldCompact !== compact) {
+                setMenuState(
+                    shouldCompact,
+                    !shouldCompact
+                );
+            }
+        }
+
+        toggle.addEventListener("click", () => {
+            if (!compact) return;
+
+            setMenuState(true, !expanded);
+        });
+
+        disclosure.addEventListener(
+            "pointerleave",
+            (event) => {
+                if (event.pointerType === "mouse") {
+                    closeMenu();
+                }
+            }
+        );
+
+        disclosure.addEventListener(
+            "focusout",
+            (event) => {
+                if (
+                    !(event.relatedTarget instanceof Node) ||
+                    !disclosure.contains(event.relatedTarget)
+                ) {
+                    closeMenu();
+                }
+            }
+        );
+
+        document.addEventListener(
+            "pointerdown",
+            (event) => {
+                if (
+                    event.target instanceof Node &&
+                    !disclosure.contains(event.target)
+                ) {
+                    closeMenu();
+                }
+            }
+        );
+
+        disclosure.addEventListener(
+            "keydown",
+            (event) => {
+                if (
+                    event.key === "Escape" &&
+                    compact &&
+                    expanded
+                ) {
+                    event.preventDefault();
+
+                    closeMenu();
+
+                    toggle.focus({ preventScroll: true });
+                }
+            }
+        );
+
+        window.addEventListener(
+            "scroll",
+            updateScrollState,
+            { passive: true }
+        );
+
+        window.addEventListener("blur", closeMenu);
+
+        mobile.addEventListener("change", () => {
+            const shouldCompact =
+                mobile.matches || window.scrollY > 64;
+
+            setMenuState(
+                shouldCompact,
+                !shouldCompact
+            );
+        });
+
+        disclosure.classList.add("is-enhanced");
+
+        setMenuState(false, true);
+
+        updateScrollState();
+    });
+</script>
 
 <style>
     .navbar-wrapper,
@@ -81,60 +318,192 @@ const navItems = [
 
     .navbar-wrapper {
         width: 100%;
-        background-color: transparent;
         padding: 20px 5.5%;
+
+        background-color: transparent;
         font-family: Arial, sans-serif;
+
+        pointer-events: none;
     }
 
     .navbar-inner {
         display: flex;
+        justify-content: flex-end;
+        align-items: center;
+
+        width: 100%;
+    }
+
+    /* Contenedor principal animado */
+
+    .navbar-disclosure {
+        --animation-duration: 0.6s;
+        --animation-curve: cubic-bezier(0.22, 1, 0.36, 1);
+
+        position: relative;
+
+        width: 100%;
+
+        background-color: transparent;
+    }
+
+    .navbar-disclosure.is-enhanced {
+        height: 48px;
+
+        transition:
+            width var(--animation-duration)
+            var(--animation-curve);
+    }
+
+    .navbar-disclosure.is-compact:not(.is-open) {
+        width: 48px;
+        overflow: hidden;
+        pointer-events: auto;
+    }
+
+    .navbar-disclosure.is-compact.is-open {
+        width: 100%;
+        pointer-events: auto;
+    }
+
+    /* Contenido completo del Navbar */
+
+    .navbar-content {
+        display: flex;
         justify-content: space-between;
         align-items: center;
+
         width: 100%;
-        gap: 20px;
     }
+
+    .is-enhanced .navbar-content {
+        position: absolute;
+        inset: 0;
+
+        transform-origin: right center;
+
+        transition:
+            opacity 0.35s ease,
+            transform var(--animation-duration)
+                var(--animation-curve);
+    }
+
+    .is-compact:not(.is-open) .navbar-content {
+        opacity: 0;
+        transform: scale(0.75);
+
+        pointer-events: none;
+    }
+
+    .is-compact:not(.is-open) .navbar-content * {
+        pointer-events: none;
+    }
+
+    /* Logo */
 
     .navbar-brand {
         display: flex;
         align-items: center;
+
         flex-shrink: 0;
+
         text-decoration: none;
+        pointer-events: auto;
+
+        transition:
+            transform var(--animation-duration)
+                var(--animation-curve);
+    }
+
+    .is-enhanced .navbar-brand {
+        position: absolute;
+        left: 0;
+    }
+
+    .is-compact:not(.is-open) .navbar-brand {
+        transform: scale(0.3);
     }
 
     .navbar-logo {
         display: block;
+
         width: 64px;
         height: 48px;
+
         object-fit: contain;
     }
+
+    /* Enlaces y perfil */
 
     .navbar-actions {
         display: flex;
         align-items: center;
         gap: 10px;
-        min-width: 0;
+
+        flex-shrink: 0;
+    }
+
+    .is-enhanced .navbar-actions {
+        position: absolute;
+        right: 0;
+
+        transition:
+            right var(--animation-duration)
+                var(--animation-curve),
+            transform var(--animation-duration)
+                var(--animation-curve);
+    }
+
+    .is-compact.is-open .navbar-actions {
+        right: 58px;
+    }
+
+    .is-compact:not(.is-open) .navbar-actions {
+        transform: translateX(30px);
     }
 
     .navbar-menu {
         display: flex;
         align-items: center;
+        flex-shrink: 0;
+
+        width: max-content;
         padding: 4px;
-        gap: 0;
+
         border-radius: 999px;
         background-color: #bffbd9;
+
+        pointer-events: auto;
+
+        transform-origin: right center;
+
+        transition:
+            transform var(--animation-duration)
+                var(--animation-curve),
+            opacity 0.3s ease;
+    }
+
+    .is-compact:not(.is-open) .navbar-menu {
+        transform: scaleX(0.05);
+        opacity: 0;
     }
 
     .navbar-link {
         display: flex;
         justify-content: center;
         align-items: center;
-        padding: 12px 21px;
+
+        height: 40px;
+        padding: 0 21px;
+
         border-radius: 999px;
+
         color: #172e36;
         font-size: 14px;
         font-weight: 400;
         text-decoration: none;
         white-space: nowrap;
+
         transition: background-color 0.2s;
     }
 
@@ -146,69 +515,261 @@ const navItems = [
         background-color: #92cdaa;
     }
 
+    /* Perfil */
+
     .navbar-profile {
         display: flex;
         justify-content: center;
         align-items: center;
+
         flex-shrink: 0;
+
         width: 48px;
         height: 48px;
+
         border-radius: 50%;
         background-color: #bffbd9;
         color: #111;
+
         text-decoration: none;
-        transition: background-color 0.2s;
+        pointer-events: auto;
+
+        transition:
+            background-color 0.2s,
+            transform var(--animation-duration)
+                var(--animation-curve);
     }
 
     .navbar-profile:hover {
         background-color: #92cdaa;
     }
 
+    .is-compact:not(.is-open) .navbar-profile {
+        transform: translateX(25px) scale(0.2);
+    }
+
     .profile-icon {
         display: block;
+
         width: 24px;
         height: 24px;
     }
 
-    @media (max-width: 768px) {
+    /* Botón hamburguesa */
+
+    .navbar-toggle {
+        display: none;
+        justify-content: center;
+        align-items: center;
+
+        position: absolute;
+        top: 0;
+        right: 0;
+
+        width: 48px;
+        height: 48px;
+
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+
+        background-color: #bffbd9;
+        color: #111;
+
+        cursor: pointer;
+
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+
+        transform: scale(0.5);
+
+        z-index: 5;
+
+        transition:
+            opacity 0.35s ease,
+            transform 0.45s var(--animation-curve),
+            background-color 0.2s,
+            visibility 0.35s;
+    }
+
+    .is-enhanced .navbar-toggle {
+        display: flex;
+    }
+
+    .is-compact .navbar-toggle {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+
+        transform: scale(1);
+    }
+
+    .navbar-toggle:hover {
+        background-color: #92cdaa;
+    }
+
+    .menu-icon {
+        display: block;
+
+        width: 24px;
+        height: 24px;
+
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+    }
+
+    .menu-icon path {
+        transform-origin: 12px 12px;
+
+        transition:
+            transform 0.35s ease,
+            opacity 0.25s ease;
+    }
+
+    /* Transformación de hamburguesa a X */
+
+    .is-compact.is-open .menu-icon path:nth-child(1) {
+        transform: rotate(45deg) translateY(6px);
+    }
+
+    .is-compact.is-open .menu-icon path:nth-child(2) {
+        opacity: 0;
+        transform: scaleX(0);
+    }
+
+    .is-compact.is-open .menu-icon path:nth-child(3) {
+        transform: rotate(-45deg) translateY(-6px);
+    }
+
+    /* Accesibilidad */
+
+    .navbar-brand:focus-visible,
+    .navbar-link:focus-visible,
+    .navbar-toggle:focus-visible,
+    .navbar-profile:focus-visible {
+        outline: 2px solid #00514f;
+        outline-offset: -3px;
+    }
+
+    /* Tablets y móviles */
+
+    @media (max-width: 1024px) {
         .navbar-wrapper {
             padding: 16px 4%;
         }
 
-        .navbar-inner {
-            flex-wrap: wrap;
-        }
-
-        .navbar-actions {
-            flex: 1;
-            justify-content: flex-end;
+        .navbar-content,
+        .navbar-actions,
+        .navbar-menu {
             flex-wrap: wrap;
         }
 
         .navbar-menu {
-            flex-wrap: wrap;
-            justify-content: center;
+            width: auto;
+        }
+
+        .navbar-disclosure.is-enhanced,
+        .navbar-disclosure.is-compact.is-open,
+        .navbar-disclosure.is-compact:not(.is-open) {
+            width: 48px;
+            height: 48px;
+
+            overflow: visible;
+        }
+
+        .is-enhanced .navbar-content {
+            position: absolute;
+
+            inset: auto;
+            top: 100%;
+            right: 0;
+
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+
+            width: min(280px, 85vw);
+            max-height: calc(100dvh - 90px);
+            overflow-y: auto;
+
+            padding: 18px;
+
+            border-radius: 22px;
+            background-color: #bffbd9;
+
+            box-shadow:
+                0 10px 30px rgba(0, 0, 0, 0.1);
+
+            transform-origin: top right;
+
+            pointer-events: auto;
+
+            transition:
+                opacity 0.3s ease,
+                transform 0.4s var(--animation-curve),
+                visibility 0.4s;
+        }
+
+        .is-compact:not(.is-open) .navbar-content {
+            opacity: 0;
+            visibility: hidden;
+
+            transform: translateY(-15px) scale(0.8);
+        }
+
+        .is-compact.is-open .navbar-content {
+            opacity: 1;
+            visibility: visible;
+
+            transform: translateY(0) scale(1);
+        }
+
+        .is-enhanced .navbar-brand {
+            position: static;
+        }
+
+        .is-enhanced .navbar-actions,
+        .is-compact.is-open .navbar-actions {
+            position: static;
+
+            width: 100%;
+
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .navbar-menu {
+            flex-direction: column;
+            align-items: stretch;
+            flex-wrap: nowrap;
+
+            width: 100%;
         }
 
         .navbar-link {
-            padding: 10px 14px;
-            font-size: 13px;
-        }
-    }
-
-    @media (max-width: 480px) {
-        .navbar-inner {
-            flex-direction: column;
-        }
-
-        .navbar-actions {
-            width: 100%;
             justify-content: center;
         }
 
-        .navbar-menu {
-            max-width: 100%;
+        .navbar-profile {
+            align-self: center;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .navbar-disclosure,
+        .navbar-content,
+        .navbar-brand,
+        .navbar-actions,
+        .navbar-menu,
+        .navbar-profile,
+        .navbar-toggle,
+        .navbar-link,
+        .menu-icon path {
+            transition: none;
         }
     }
 </style>
-

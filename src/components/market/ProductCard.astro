@@ -1,0 +1,276 @@
+<template id="product-card-template">
+    <article class="product-card">
+
+        <div class="product-image-container">
+
+            <a class="product-image-link">
+                <img
+                    class="product-image"
+                    alt=""
+                    loading="lazy"
+                    hidden
+                />
+
+                <div class="image-fallback">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        aria-hidden="true"
+                    >
+                        <rect
+                            x="3" y="3"
+                            width="18" height="18"
+                            rx="2"
+                        />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <path d="m21 15-5-5L5 21" />
+                    </svg>
+
+                    <span>Sin imagen</span>
+                </div>
+            </a>
+
+            <button
+                type="button"
+                class="favorite-button"
+                aria-label="Añadir a favoritos"
+                aria-pressed="false"
+                disabled
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path
+                        d="M20.84 4.61
+                           a5.5 5.5 0 0 0-7.78 0
+                           L12 5.67l-1.06-1.06
+                           a5.5 5.5 0 0 0-7.78 7.78
+                           L12 21.23l8.84-8.84
+                           a5.5 5.5 0 0 0 0-7.78Z"
+                    />
+                </svg>
+            </button>
+
+        </div>
+
+        <div class="product-content">
+
+            <h2 class="product-title"></h2>
+
+            <p class="product-price"></p>
+
+            <p class="product-status" hidden></p>
+
+            <a class="product-button">
+                Comprar
+            </a>
+
+        </div>
+
+    </article>
+</template>
+
+<style>
+    .product-card,
+    .product-card * {
+        box-sizing: border-box;
+    }
+
+    .product-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+
+        border: 1px solid #bedfcd;
+        border-radius: 12px;
+
+        background-color: #ecfdf3;
+        color: #172e36;
+
+        overflow: hidden;
+
+        transition:
+            box-shadow 0.25s,
+            transform 0.25s;
+    }
+
+    .product-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(8, 51, 28, 0.09);
+    }
+
+    .product-image-container {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        overflow: hidden;
+        background-color: #d6efdf;
+    }
+
+    .product-image-link {
+        display: block;
+        width: 100%;
+        height: 100%;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .product-image {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .image-fallback {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+
+        width: 100%;
+        height: 100%;
+
+        color: #489463;
+        font-size: 14px;
+    }
+
+    .image-fallback svg {
+        width: 48px;
+        height: 48px;
+    }
+
+    .favorite-button {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        width: 42px;
+        height: 42px;
+
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+
+        background-color: #ecfdf3;
+        color: #489463;
+
+        cursor: pointer;
+
+        transition:
+            transform 0.2s,
+            background-color 0.2s;
+    }
+
+    .favorite-button svg {
+        display: block;
+        width: 22px;
+        height: 22px;
+    }
+
+    .favorite-button:hover:not(:disabled) {
+        background-color: #bffbd9;
+        transform: scale(1.08);
+    }
+
+    .favorite-button[aria-pressed="true"] svg {
+        fill: currentColor;
+    }
+
+    .favorite-button:disabled {
+        opacity: 0.65;
+        cursor: wait;
+    }
+
+    .product-content {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        gap: 16px;
+        padding: 18px;
+    }
+
+    .product-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 500;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .product-price {
+        margin: 0;
+        font-size: 21px;
+        font-weight: 700;
+    }
+
+    .product-status {
+        margin: 0;
+        font-size: 13px;
+        color: #426d51;
+    }
+
+    .product-button {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        margin-top: auto;
+        padding: 10px 15px;
+
+        border: 1px solid #489463;
+        border-radius: 5px;
+
+        background-color: #489463;
+        color: #ffffff;
+
+        font-size: 14px;
+        font-weight: 500;
+        text-decoration: none;
+
+        transition:
+            background-color 0.2s,
+            color 0.2s;
+    }
+
+    .product-button:hover {
+        background-color: #33764a;
+    }
+
+    .favorite-button:focus-visible,
+    .product-button:focus-visible,
+    .product-image-link:focus-visible {
+        outline: 2px solid #08331c;
+        outline-offset: -3px;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .product-card,
+        .favorite-button,
+        .product-button {
+            transition: none;
+        }
+
+        .product-card:hover,
+        .favorite-button:hover {
+            transform: none;
+        }
+    }
+</style>
