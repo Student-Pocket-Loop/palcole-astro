@@ -7,7 +7,7 @@ import "../styles/catalog.css";
 <MainLayout
     title="Mis favoritos | PalCole"
     active="favoritos"
-    background="#ecfdf3"
+    background="var(--color-page)"
 >
     <section class="favorites catalog-page">
 
@@ -704,7 +704,7 @@ import "../styles/catalog.css";
     .favorites-heading p {
         margin: 0;
 
-        color: #687e7a;
+        color: var(--color-text-secondary);
         font-size: 15px;
         font-weight: 400;
     }
@@ -758,13 +758,13 @@ import "../styles/catalog.css";
 
     .favorites-tab:hover:not(:disabled),
     .favorites-sort:hover {
-        background-color: #d6efdf;
+        background-color: var(--color-green-label);
     }
 
     .favorites-tab.active {
         background-color: var(--catalog-primary);
         border-color: var(--catalog-primary);
-        color: #ffffff;
+        color: var(--color-card);
     }
 
     .favorites-tab.active:hover {
@@ -856,7 +856,7 @@ import "../styles/catalog.css";
         border-radius: 999px;
 
         background-color: var(--catalog-primary);
-        color: #ffffff;
+        color: var(--color-card);
 
         font-family: inherit;
         font-size: 14px;
@@ -876,7 +876,7 @@ import "../styles/catalog.css";
 
     .favorites-error {
         margin: 0 0 25px;
-        color: #b3261e;
+        color: var(--color-reserved);
         font-size: 14px;
     }
 
@@ -887,8 +887,8 @@ import "../styles/catalog.css";
     /* Tarjetas de promociones */
 
     .favorites :global(.promotion-card .image-fallback) {
-        background-color: #ffeec7;
-        color: #bd5000;
+        background-color: var(--color-peach);
+        color: var(--color-reserved);
     }
 
     .favorites :global(.promotion-discount) {

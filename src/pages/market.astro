@@ -7,7 +7,7 @@ import "../styles/catalog.css";
 <MainLayout
     title="Mercado | PalCole"
     active="mercado"
-    background="#ecfdf3"
+    background="var(--color-page)"
 >
     <section class="market catalog-page">
 
@@ -830,7 +830,7 @@ import "../styles/catalog.css";
         border: none;
 
         background-color: transparent;
-        color: #172e36;
+        color: var(--color-text);
 
         font-family: inherit;
         font-size: 13px;
@@ -848,8 +848,8 @@ import "../styles/catalog.css";
         height: 64px;
 
         border-radius: 50%;
-        background-color: #bffbd9;
-        color: #489463;
+        background-color: var(--color-mint);
+        color: var(--color-green-dark);
 
         transition:
             background-color 0.2s,
@@ -864,15 +864,15 @@ import "../styles/catalog.css";
     }
 
     .category-button:hover .category-icon {
-        background-color: #92cdaa;
-        color: #08331c;
+        background-color: var(--color-green-soft);
+        color: var(--color-logo);
 
         transform: translateY(-3px);
     }
 
     .category-button[aria-pressed="true"] .category-icon {
-        background-color: #489463;
-        color: #ffffff;
+        background-color: var(--color-green-dark);
+        color: var(--color-card);
     }
 
     /* Barra de filtros */
@@ -905,11 +905,11 @@ import "../styles/catalog.css";
         min-height: 38px;
         padding: 9px 18px;
 
-        border: 1px solid #bedfcd;
+        border: 1px solid var(--color-border);
         border-radius: 999px;
 
         background-color: transparent;
-        color: #172e36;
+        color: var(--color-text);
 
         font-family: inherit;
         font-size: 13px;
@@ -922,9 +922,9 @@ import "../styles/catalog.css";
     }
 
     .filters-button {
-        border-color: #489463;
-        background-color: #489463;
-        color: #ffffff;
+        border-color: var(--color-green-dark);
+        background-color: var(--color-green-dark);
+        color: var(--color-card);
     }
 
     .filters-button svg {
@@ -933,11 +933,11 @@ import "../styles/catalog.css";
     }
 
     .filters-button:hover {
-        background-color: #33764a;
+        background-color: var(--color-logo);
     }
 
     .filter-control:hover {
-        background-color: #d6efdf;
+        background-color: var(--color-green-label);
     }
 
     select.filter-control {
@@ -950,7 +950,7 @@ import "../styles/catalog.css";
         border: none;
 
         background-color: transparent;
-        color: #33764a;
+        color: var(--color-logo);
 
         font-family: inherit;
         font-size: 13px;
@@ -1006,12 +1006,12 @@ import "../styles/catalog.css";
         width: min(250px, 75vw);
         padding: 20px;
 
-        border: 1px solid #bedfcd;
+        border: 1px solid var(--color-border);
         border-radius: 18px;
 
-        background-color: #ecfdf3;
+        background-color: var(--color-page);
 
-        box-shadow: 0 8px 24px rgba(8, 51, 28, 0.12);
+        box-shadow: 0 8px 24px color-mix(in srgb, var(--color-logo) 12%, transparent);
 
         z-index: 20;
     }
@@ -1024,25 +1024,25 @@ import "../styles/catalog.css";
         width: 100%;
         padding: 10px 12px;
 
-        border: 1px solid #bedfcd;
+        border: 1px solid var(--color-border);
         border-radius: 8px;
 
-        background-color: #ffffff;
-        color: #172e36;
+        background-color: var(--color-card);
+        color: var(--color-text);
 
         font-family: inherit;
         font-size: 14px;
     }
 
     .price-panel input:focus {
-        outline: 2px solid #92cdaa;
+        outline: 2px solid var(--color-green-soft);
     }
 
     /* Mensajes y paginación */
 
     .market-message {
         margin: 0 0 22px;
-        color: #426d51;
+        color: var(--color-text-secondary);
         font-size: 14px;
     }
 
@@ -1070,7 +1070,7 @@ import "../styles/catalog.css";
     button:focus-visible,
     select:focus-visible,
     summary:focus-visible {
-        outline: 2px solid #489463;
+        outline: 2px solid var(--color-green-dark);
         outline-offset: 3px;
     }
 

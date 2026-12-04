@@ -6,7 +6,7 @@
 .promotions-page {
 	min-height: calc(100vh - var(--navbar-height, 88px));
 	padding: 22px 0 40px;
-	color: #252b49;
+	color: var(--color-text);
 	font-family: "Poppins", Arial, sans-serif;
 }
 
@@ -18,7 +18,7 @@
 
 .promotions-heading p {
 	margin: 6px 0 18px;
-	color: #6b7390;
+	color: var(--color-text-secondary);
 	font-size: 13px;
 }
 
@@ -48,10 +48,10 @@
 .clear-filters {
 	min-height: 34px;
 	padding: 0 13px;
-	border: 1px solid #b9dfc7;
+	border: 1px solid var(--color-border);
 	border-radius: 999px;
-	background: #fafffc;
-	color: #252b49;
+	background: var(--color-card);
+	color: var(--color-text);
 	font: inherit;
 	font-size: 11px;
 	cursor: pointer;
@@ -61,9 +61,9 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	border-color: #4d9968;
-	background: #4d9968;
-	color: #fff;
+	border-color: var(--color-green-primary);
+	background: var(--color-green-primary);
+	color: var(--color-card);
 }
 
 .filter-toggle svg {
@@ -73,14 +73,14 @@
 
 .filter-select:hover,
 .clear-filters:hover {
-	background: #ebfff2;
+	background: var(--color-mint-light);
 }
 
 .filter-select:focus-visible,
 .clear-filters:focus-visible,
 .filter-toggle:focus-visible,
 .load-more:focus-visible {
-	outline: 2px solid #2f7a4b;
+	outline: 2px solid var(--color-green-dark);
 	outline-offset: 2px;
 }
 
@@ -103,17 +103,17 @@
 .copy-message {
 	margin: 0 0 16px;
 	padding: 10px 12px;
-	border: 1px solid #b9dfc7;
+	border: 1px solid var(--color-border);
 	border-radius: 7px;
-	background: #fafffc;
-	color: #252b49;
+	background: var(--color-card);
+	color: var(--color-text);
 	font-size: 13px;
 }
 
 .message-error {
-	border-color: #a8531a;
-	background: #ffe2c9;
-	color: #a8531a;
+	border-color: var(--color-reserved);
+	background: var(--color-peach);
+	color: var(--color-reserved);
 }
 
 .promotion-message[hidden],
@@ -126,17 +126,17 @@
 	display: block;
 	margin: 24px auto 0;
 	padding: 10px 20px;
-	border: 1px solid #4d9968;
+	border: 1px solid var(--color-green-primary);
 	border-radius: 999px;
-	background: #4d9968;
-	color: #fff;
+	background: var(--color-green-primary);
+	color: var(--color-card);
 	font: inherit;
 	font-size: 13px;
 	cursor: pointer;
 }
 
 .load-more:hover:not(:disabled) {
-	background: #2f7a4b;
+	background: var(--color-green-dark);
 }
 
 .load-more:disabled {

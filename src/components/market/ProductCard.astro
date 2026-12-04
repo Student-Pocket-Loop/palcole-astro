@@ -89,11 +89,11 @@
         flex-direction: column;
         min-width: 0;
 
-        border: 1px solid #bedfcd;
+        border: 1px solid var(--color-border);
         border-radius: 12px;
 
-        background-color: #ecfdf3;
-        color: #172e36;
+        background-color: var(--color-card);
+        color: var(--color-text);
 
         overflow: hidden;
 
@@ -104,7 +104,7 @@
 
     .product-card:hover {
         transform: translateY(-4px);
-        box-shadow: 0 8px 24px rgba(8, 51, 28, 0.09);
+        box-shadow: 0 8px 24px color-mix(in srgb, var(--color-logo) 9%, transparent);
     }
 
     .product-image-container {
@@ -112,7 +112,7 @@
         width: 100%;
         aspect-ratio: 1 / 1;
         overflow: hidden;
-        background-color: #d6efdf;
+        background-color: var(--color-green-label);
     }
 
     .product-image-link {
@@ -140,7 +140,7 @@
         width: 100%;
         height: 100%;
 
-        color: #489463;
+        color: var(--color-green-dark);
         font-size: 14px;
     }
 
@@ -165,8 +165,8 @@
         border: none;
         border-radius: 50%;
 
-        background-color: #ecfdf3;
-        color: #489463;
+        background-color: var(--color-card);
+        color: var(--color-green-dark);
 
         cursor: pointer;
 
@@ -182,7 +182,7 @@
     }
 
     .favorite-button:hover:not(:disabled) {
-        background-color: #bffbd9;
+        background-color: var(--color-mint);
         transform: scale(1.08);
     }
 
@@ -220,7 +220,7 @@
     .product-status {
         margin: 0;
         font-size: 13px;
-        color: #426d51;
+        color: var(--color-text-secondary);
     }
 
     .product-button {
@@ -231,11 +231,11 @@
         margin-top: auto;
         padding: 10px 15px;
 
-        border: 1px solid #489463;
+        border: 1px solid var(--color-green-dark);
         border-radius: 5px;
 
-        background-color: #489463;
-        color: #ffffff;
+        background-color: var(--color-green-dark);
+        color: var(--color-card);
 
         font-size: 14px;
         font-weight: 500;
@@ -247,13 +247,13 @@
     }
 
     .product-button:hover {
-        background-color: #33764a;
+        background-color: var(--color-logo);
     }
 
     .favorite-button:focus-visible,
     .product-button:focus-visible,
     .product-image-link:focus-visible {
-        outline: 2px solid #08331c;
+        outline: 2px solid var(--color-logo);
         outline-offset: -3px;
     }
 

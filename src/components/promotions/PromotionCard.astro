@@ -41,16 +41,16 @@
 		min-width: 0;
 		flex-direction: column;
 		overflow: hidden;
-		border: 1px solid #d6ebde;
+		border: 1px solid var(--color-border);
 		border-radius: 12px;
-		background: #fafffc;
-		box-shadow: 0 5px 14px rgba(34, 73, 52, 0.1);
+		background: var(--color-card);
+		box-shadow: 0 5px 14px color-mix(in srgb, var(--color-logo) 10%, transparent);
 		transition: transform 0.2s ease, box-shadow 0.2s ease;
 	}
 
 	.promotion-card:hover {
 		transform: translateY(-3px);
-		box-shadow: 0 9px 22px rgba(34, 73, 52, 0.14);
+		box-shadow: 0 9px 22px color-mix(in srgb, var(--color-logo) 14%, transparent);
 	}
 
 	.promotion-art {
@@ -59,7 +59,7 @@
 		min-height: 170px;
 		align-items: center;
 		justify-content: center;
-		background: #ffe2c9;
+		background: var(--color-peach);
 	}
 
 	.promotion-icon {
@@ -74,8 +74,8 @@
 		right: 10px;
 		padding: 4px 10px;
 		border-radius: 999px;
-		background: #fafffc;
-		color: #252b49;
+		background: var(--color-card);
+		color: var(--color-text);
 		font-size: 10px;
 	}
 
@@ -85,8 +85,8 @@
 		left: 10px;
 		padding: 4px 9px;
 		border-radius: 999px;
-		background: #252b49;
-		color: #fff;
+		background: var(--color-text);
+		color: var(--color-card);
 		font-size: 10px;
 	}
 
@@ -100,7 +100,7 @@
 
 	.promotion-title {
 		margin: 0;
-		color: #2f7a4b;
+		color: var(--color-green-dark);
 		font-size: 16px;
 		font-weight: 700;
 		line-height: 1.35;
@@ -116,8 +116,8 @@
 	.promotion-discount {
 		padding: 3px 8px;
 		border-radius: 4px;
-		background: #dff7e8;
-		color: #2f7a4b;
+		background: var(--color-green-label);
+		color: var(--color-green-dark);
 		font-size: 10px;
 	}
 
@@ -129,7 +129,7 @@
 		display: -webkit-box;
 		margin: 0;
 		overflow: hidden;
-		color: #6b7390;
+		color: var(--color-text-secondary);
 		font-size: 11px;
 		line-height: 1.4;
 		-webkit-box-orient: vertical;
@@ -151,21 +151,21 @@
 		align-items: center;
 		gap: 6px;
 		padding: 5px 8px;
-		border: 1px dashed #4d9968;
+		border: 1px dashed var(--color-green-primary);
 		border-radius: 5px;
-		background: #ebfff2;
-		color: #2f7a4b;
+		background: var(--color-mint-light);
+		color: var(--color-green-dark);
 		cursor: pointer;
 		font: inherit;
 		font-size: 10px;
 	}
 
 	.promotion-code:hover {
-		background: #dff7e8;
+		background: var(--color-green-label);
 	}
 
 	.promotion-code:focus-visible {
-		outline: 2px solid #2f7a4b;
+		outline: 2px solid var(--color-green-dark);
 		outline-offset: 2px;
 	}
 
@@ -182,7 +182,7 @@
 	}
 
 	.promotion-no-code {
-		color: #6b7390;
+		color: var(--color-text-secondary);
 		font-size: 10px;
 	}
 
@@ -195,13 +195,13 @@
 	}
 
 	.promotion-discount-price {
-		color: #252b49;
+		color: var(--color-text);
 		font-size: 12px;
 		font-weight: 700;
 	}
 
 	.promotion-original-price {
-		color: #6b7390;
+		color: var(--color-text-secondary);
 		font-size: 10px;
 		text-decoration: line-through;
 	}
