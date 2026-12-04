@@ -1,6 +1,6 @@
 <div class="item-gallery">
 	<div class="image-actions">
-		<a class="icon-button" href="/" id="backButton" aria-label="Volver">
+		<a class="icon-button back-button" href="/" id="backButton" aria-label="Volver">
 			<img src="/images/flecha-correcta.png" alt="" />
 		</a>
 		<button class="icon-button favorite-icon-button" id="favoriteImageButton" type="button" aria-label="Añadir a favoritos">
@@ -13,9 +13,7 @@
 		<p class="image-fallback" id="imageFallback" hidden>Imagen no disponible</p>
 	</figure>
 
-	<div class="image-thumbnails" id="imageThumbnails" hidden role="group" aria-label="Miniatura de la imagen disponible">
-		<img class="image-thumbnail" id="thumbnailImage" alt="" />
-	</div>
+	<div class="image-thumbnails" id="imageThumbnails" hidden role="group" aria-label="Imágenes del artículo"></div>
 </div>
 
 <style>
@@ -30,17 +28,17 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		margin-bottom: -46px;
-		padding: 0 10px;
+		margin-bottom: -44px;
+		padding: 0 8px;
 	}
 
 	.icon-button {
 		display: inline-flex;
-		width: 34px;
-		height: 34px;
+		width: 32px;
+		height: 32px;
 		align-items: center;
 		justify-content: center;
-		padding: 5px;
+		padding: 2px;
 		border: 0;
 		border-radius: 50%;
 		background: var(--color-card);
@@ -48,10 +46,17 @@
 		box-sizing: border-box;
 	}
 
-	.icon-button img {
+	.back-button img {
 		display: block;
-		width: 24px;
-		height: 24px;
+		width: 30px;
+		height: 30px;
+		object-fit: contain;
+	}
+
+	.favorite-icon-button img {
+		display: block;
+		width: 18px;
+		height: 18px;
 		object-fit: contain;
 	}
 
@@ -81,19 +86,34 @@
 
 	.image-thumbnails {
 		display: flex;
-		min-height: 52px;
-		align-items: center;
-		gap: 8px;
+		align-items: flex-start;
+		gap: 12px;
 	}
 
-	.image-thumbnail {
+	.image-thumbnails :global(.thumbnail-button) {
 		display: block;
-		width: 80px;
-		height: 52px;
+		width: 23%;
+		max-width: 112px;
+		flex: 0 0 23%;
+		aspect-ratio: 1.5;
 		border: 1px solid var(--color-green-primary);
 		border-radius: 5px;
-		object-fit: cover;
+		padding: 0;
+		overflow: hidden;
+		background: transparent;
 		box-sizing: border-box;
+		cursor: pointer;
+	}
+
+	.image-thumbnails :global(.thumbnail-button[aria-pressed='true']) {
+		border-width: 2px;
+	}
+
+	.image-thumbnails :global(.image-thumbnail) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 
 	.image-fallback {
@@ -104,14 +124,18 @@
 
 	@media (min-width: 621px) and (max-width: 760px) {
 		.icon-button {
-			width: 22px;
-			height: 22px;
-			padding: 3px;
+			width: 28px;
+			height: 28px;
 		}
 
-		.icon-button img {
-			width: 15px;
-			height: 15px;
+		.back-button img {
+			width: 26px;
+			height: 26px;
+		}
+
+		.favorite-icon-button img {
+			width: 16px;
+			height: 16px;
 		}
 	}
 

@@ -1,0 +1,366 @@
+---
+import DeliveryNote from './DeliveryNote.astro';
+import ItemDescription from './ItemDescription.astro';
+import ItemGallery from './ItemGallery.astro';
+import PurchaseCard from './PurchaseCard.astro';
+import SellerCard from './SellerCard.astro';
+---
+
+<main class="detail-page">
+	<div class="detail-container">
+		<p class="feedback" id="feedback" role="status" aria-live="polite">Cargando artículo...</p>
+
+		<div class="product-layout" id="productContent" hidden>
+			<div class="product-gallery">
+				<ItemGallery />
+				<ItemDescription />
+				<DeliveryNote />
+			</div>
+
+			<aside class="product-sidebar">
+				<PurchaseCard />
+				<SellerCard />
+			</aside>
+		</div>
+	</div>
+</main>
+
+<script>
+	import type { AcademicItem, CurrentUser, SellerReview } from '../../types/academicItem';
+	import {
+		addAcademicItemFavorite,
+		API_BASE_URL,
+		createConversation,
+		fetchAcademicItem,
+		fetchCategory,
+		fetchCurrentUser,
+		fetchPublicSeller,
+		fetchSellerReviews,
+		hasAccessToken,
+		isAcademicItemFavorite,
+		removeAcademicItemFavorite,
+		reserveAcademicItem,
+	} from '../../services/academicItemService';
+
+	const feedback = getElement<HTMLParagraphElement>('#feedback');
+	const productContent = getElement<HTMLDivElement>('#productContent');
+	const conditionLabels: Record<string, string> = {
+		NUEVO: 'Nuevo',
+		COMO_NUEVO: 'Como nuevo',
+		USADO: 'Usado',
+		DETERIORADO: 'Deteriorado',
+	};
+	const listingLabels: Record<string, string> = {
+		VENTA: 'Venta',
+		INTERCAMBIO: 'Intercambio',
+		REGALO: 'Regalo',
+	};
+	const statusLabels: Record<string, string> = {
+		DISPONIBLE: 'Disponible',
+		RESERVADO: 'Reservado',
+		ENTREGADO: 'Entregado',
+	};
+	let item: AcademicItem | undefined;
+	let currentUser: CurrentUser | undefined;
+	let currentFavorite = false;
+	let favoriteKnown = false;
+	let busy = false;
+
+	function getElement<T extends HTMLElement>(selector: string): T {
+		const element = document.querySelector<T>(selector);
+		if (!element) throw new Error(`No se encontró el elemento requerido: ${selector}`);
+		return element;
+	}
+
+	function showFeedback(message: string, isError = false): void {
+		feedback.textContent = message;
+		feedback.classList.toggle('feedback-error', isError);
+		feedback.hidden = !message;
+	}
+
+	function setText(selector: string, value: unknown): void {
+		getElement<HTMLElement>(selector).textContent = value == null ? '' : String(value);
+	}
+
+	async function getCurrentUser(): Promise<CurrentUser> {
+		if (!currentUser) currentUser = await fetchCurrentUser();
+		return currentUser;
+	}
+
+	function requireItem(): AcademicItem {
+		if (!item) throw new Error('El artículo todavía no está disponible.');
+		return item;
+	}
+
+	function normalize(value: string | null | undefined): string {
+		return String(value || '').toUpperCase();
+	}
+
+	function formatPrice(value: number | string | null | undefined, listingType: string | null | undefined): string {
+		if (normalize(listingType) === 'REGALO') return 'Gratis';
+		if (normalize(listingType) === 'INTERCAMBIO') return 'Intercambio';
+		if (value === null || value === undefined || value === '') return 'Precio no disponible';
+		const price = Number(value);
+		return Number.isFinite(price)
+			? new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(price)
+			: 'Precio no disponible';
+	}
+
+	function relativeDate(value: string | null | undefined): string {
+		if (!value) return 'Fecha no disponible';
+		const date = new Date(value);
+		if (Number.isNaN(date.getTime())) return 'Fecha no disponible';
+		const days = Math.round((date.getTime() - Date.now()) / 86400000);
+		if (Math.abs(days) < 1) return 'Hoy';
+		return new Intl.RelativeTimeFormat('es', { numeric: 'auto' }).format(days, 'day');
+	}
+
+	function updateFavoriteButtons(): void {
+		for (const button of document.querySelectorAll<HTMLButtonElement>('.favorite-icon-button, .favorite-action-button')) {
+			const icon = button.querySelector<HTMLImageElement>('img');
+			const label = currentFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos';
+			button.setAttribute('aria-label', label);
+			if (icon) {
+				icon.src = currentFavorite ? '/images/me-gusta (1).png' : '/images/me-gusta.png';
+				icon.alt = '';
+			}
+			const text = button.querySelector<HTMLSpanElement>('span');
+			if (text) text.textContent = label;
+		}
+	}
+
+	function renderItem(data: AcademicItem): void {
+		item = data;
+		document.title = `${data.title || 'Artículo'} | PalCole`;
+		setText('#itemTitle', data.title || 'Artículo sin título');
+		setText('#itemPrice', formatPrice(data.price, data.listingType));
+		setText('#itemDescription', data.description || 'Este artículo no tiene descripción.');
+		setText('#itemCondition', conditionLabels[normalize(data.itemCondition)] || 'No disponible');
+		setText('#listingType', listingLabels[normalize(data.listingType)] || 'No disponible');
+		setText('#publishedAt', relativeDate(data.publishedAt));
+		setText('#publishedSummary', `Publicado ${relativeDate(data.publishedAt).toLowerCase()}`);
+
+		const image = getElement<HTMLImageElement>('#productImage');
+		if (data.title) image.alt = `Imagen de ${data.title}`;
+		else image.alt = 'Imagen del artículo';
+		const imageUrls = (data.images || [])
+			.slice()
+			.sort((first, second) => (first.position ?? 0) - (second.position ?? 0))
+			.map(({ imageUrl }) => imageUrl)
+			.filter(Boolean);
+		if (!imageUrls.length && data.imageUrl) imageUrls.push(data.imageUrl);
+
+		const thumbnails = getElement<HTMLDivElement>('#imageThumbnails');
+		thumbnails.replaceChildren();
+		const validImageUrls: string[] = [];
+		for (const imageUrl of imageUrls) {
+			try {
+				validImageUrls.push(new URL(imageUrl, `${API_BASE_URL}/`).href);
+			} catch {
+				showFeedback('La URL de una imagen del artículo no es válida.', true);
+			}
+		}
+
+		if (validImageUrls.length) {
+			image.src = validImageUrls[0];
+			image.hidden = false;
+			getElement<HTMLParagraphElement>('#imageFallback').hidden = true;
+			validImageUrls.forEach((imageUrl, index) => {
+				const button = document.createElement('button');
+				button.className = 'thumbnail-button';
+				button.type = 'button';
+				button.setAttribute('aria-label', `Ver imagen ${index + 1}`);
+				button.setAttribute('aria-pressed', String(index === 0));
+
+				const thumbnail = document.createElement('img');
+				thumbnail.className = 'image-thumbnail';
+				thumbnail.src = imageUrl;
+				thumbnail.alt = '';
+				button.append(thumbnail);
+				button.addEventListener('click', () => {
+					image.src = imageUrl;
+					for (const otherButton of thumbnails.querySelectorAll('button')) {
+						otherButton.setAttribute('aria-pressed', String(otherButton === button));
+					}
+				});
+				thumbnails.append(button);
+			});
+			thumbnails.hidden = false;
+		} else {
+			image.hidden = true;
+			thumbnails.hidden = true;
+			getElement<HTMLParagraphElement>('#imageFallback').hidden = false;
+		}
+
+		const canPurchase = normalize(data.listingType) === 'VENTA'
+			&& normalize(data.saleStatus) === 'DISPONIBLE';
+		const purchaseButton = getElement<HTMLButtonElement>('#purchaseButton');
+		purchaseButton.disabled = !canPurchase;
+		purchaseButton.classList.toggle('reserved-button', normalize(data.saleStatus) === 'RESERVADO');
+		if (!canPurchase) {
+			purchaseButton.textContent = normalize(data.saleStatus) === 'DISPONIBLE'
+				? 'No disponible para compra'
+				: statusLabels[normalize(data.saleStatus)] || 'No disponible';
+		}
+
+		getElement<HTMLAnchorElement>('#profileLink').href = `/perfil?id=${encodeURIComponent(data.studentId)}`;
+		productContent.hidden = false;
+	}
+
+	async function loadSellerData(data: AcademicItem): Promise<void> {
+		const [categoryResult, sellerResult, reviewsResult] = await Promise.all([
+			fetchCategory(data.categoryId).then((value) => ({ value })).catch((error: unknown) => ({ error })),
+			fetchPublicSeller(data.studentId).then((value) => ({ value })).catch((error: unknown) => ({ error })),
+			fetchSellerReviews(data.studentId).then((value) => ({ value })).catch((error: unknown) => ({ error })),
+		]);
+		const errors: string[] = [];
+
+		if ('value' in categoryResult) {
+			setText('#itemCategory', categoryResult.value.name || `Categoría ${data.categoryId}`);
+		} else {
+			setText('#itemCategory', `Categoría ${data.categoryId} (no disponible)`);
+			errors.push('No se pudo cargar la categoría.');
+		}
+
+		if ('value' in sellerResult) {
+			const seller = sellerResult.value;
+			const name = seller.username || 'Vendedor';
+			const center = seller.educationalCenter || 'Centro educativo no disponible';
+			setText('#sellerName', name);
+			setText('#sellerCenter', center);
+			setText('#deliveryText', `Queda en persona dentro de ${center}. Sin envíos ni comisiones.`);
+			setText('#sellerListingCount', Number.isInteger(seller.activeItemsCount)
+				? `${seller.activeItemsCount} artículos en venta`
+				: 'Número de artículos activos no disponible');
+			setText('#sellerAvatar', name.charAt(0).toUpperCase());
+		} else {
+			setText('#sellerName', 'Perfil del vendedor no disponible');
+			setText('#sellerListingCount', 'Número de artículos activos no disponible');
+			errors.push('No se pudo cargar el perfil público del vendedor.');
+		}
+
+		if ('value' in reviewsResult && Array.isArray(reviewsResult.value)) {
+			const reviews = reviewsResult.value.filter(
+				(review: SellerReview) => !review.deletedAt && Number.isFinite(Number(review.rating)),
+			);
+			if (reviews.length) {
+				const average = reviews.reduce((total, review) => total + Number(review.rating), 0) / reviews.length;
+				setText('#sellerRating', average.toFixed(1));
+				setText('#sellerReviewCount', `· ${reviews.length} valoraciones`);
+			} else {
+				setText('#sellerRating', '—');
+				setText('#sellerReviewCount', '· Sin valoraciones');
+			}
+		} else {
+			setText('#sellerReviewCount', 'Valoraciones no disponibles');
+			errors.push('No se pudieron cargar las valoraciones del vendedor.');
+		}
+
+		if (errors.length) showFeedback(errors.join(' '), true);
+	}
+
+	async function loadFavoriteState(): Promise<boolean> {
+		if (!hasAccessToken()) return false;
+		try {
+			const user = await getCurrentUser();
+			currentFavorite = await isAcademicItemFavorite(user.userId, requireItem().itemId);
+			favoriteKnown = true;
+			updateFavoriteButtons();
+			return true;
+		} catch (error) {
+			showFeedback(error instanceof Error ? error.message : 'No se pudo consultar favoritos.', true);
+			return false;
+		}
+	}
+
+	async function toggleFavorite(): Promise<void> {
+		if (busy) return;
+		busy = true;
+		try {
+			const user = await getCurrentUser();
+			const currentItem = requireItem();
+			if (!favoriteKnown) {
+				await loadFavoriteState();
+				if (!favoriteKnown) return;
+			}
+			if (currentFavorite) {
+				await removeAcademicItemFavorite(user.userId, currentItem.itemId);
+				currentFavorite = false;
+			} else {
+				await addAcademicItemFavorite(user.userId, currentItem.itemId);
+				currentFavorite = true;
+			}
+			favoriteKnown = true;
+			updateFavoriteButtons();
+		} catch (error) {
+			showFeedback(error instanceof Error ? error.message : 'No se pudo actualizar favoritos.', true);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function startConversation(): Promise<void> {
+		try {
+			const user = await getCurrentUser();
+			const currentItem = requireItem();
+			if (Number(user.userId) === Number(currentItem.studentId)) {
+				throw new Error('No puedes iniciar una conversación con tu propio anuncio.');
+			}
+			const conversation = await createConversation(currentItem.itemId, user.userId);
+			if (!conversation || conversation.conversationId == null || conversation.conversationId === '') {
+				throw new Error('El servidor no ha devuelto un identificador de conversación válido.');
+			}
+			window.location.assign(`/buzon?conversationId=${encodeURIComponent(conversation.conversationId)}`);
+		} catch (error) {
+			showFeedback(error instanceof Error ? error.message : 'No se pudo iniciar la conversación.', true);
+		}
+	}
+
+	async function reserveItem(): Promise<void> {
+		try {
+			const user = await getCurrentUser();
+			const currentItem = requireItem();
+			if (Number(user.userId) === Number(currentItem.studentId)) {
+				throw new Error('No puedes comprar tu propio artículo.');
+			}
+			const transaction = await reserveAcademicItem(currentItem.itemId);
+			if (!transaction || transaction.transactionId == null || transaction.transactionId === '') {
+				throw new Error('El servidor no ha devuelto un identificador de compra válido.');
+			}
+			window.location.assign(`/compra/confirmar?transactionId=${encodeURIComponent(transaction.transactionId)}`);
+		} catch (error) {
+			showFeedback(error instanceof Error ? error.message : 'No se pudo reservar el artículo.', true);
+		}
+	}
+
+	getElement<HTMLAnchorElement>('#backButton').addEventListener('click', (event) => {
+		if (window.history.length > 1) {
+			event.preventDefault();
+			window.history.back();
+		}
+	});
+	getElement<HTMLButtonElement>('#favoriteImageButton').addEventListener('click', toggleFavorite);
+	getElement<HTMLButtonElement>('#favoriteActionButton').addEventListener('click', toggleFavorite);
+	getElement<HTMLButtonElement>('#chatButton').addEventListener('click', startConversation);
+	getElement<HTMLButtonElement>('#purchaseButton').addEventListener('click', reserveItem);
+	getElement<HTMLImageElement>('#productImage').addEventListener('error', () => {
+		getElement<HTMLImageElement>('#productImage').hidden = true;
+		getElement<HTMLDivElement>('#imageThumbnails').hidden = true;
+		getElement<HTMLParagraphElement>('#imageFallback').hidden = false;
+		showFeedback('No se ha podido cargar la imagen del artículo.', true);
+	});
+
+	const itemId = new URLSearchParams(window.location.search).get('id');
+	if (!itemId || !/^\d+$/.test(itemId)) {
+		showFeedback('No se ha indicado un identificador de artículo válido.', true);
+	} else {
+		try {
+			const data = await fetchAcademicItem(itemId);
+			renderItem(data);
+			await Promise.all([loadSellerData(data), loadFavoriteState()]);
+			if (!feedback.classList.contains('feedback-error')) feedback.hidden = true;
+		} catch (error) {
+			showFeedback(error instanceof Error ? error.message : 'No se pudo cargar el artículo.', true);
+		}
+	}
+</script>
