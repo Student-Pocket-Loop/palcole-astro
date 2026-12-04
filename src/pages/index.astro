@@ -1,8 +1,16 @@
 ---
 import MainLayout from "../layouts/MainLayout.astro";
-import SessionStatus from "../components/auth/SessionStatus.astro";
+import Hero from "../components/home/Hero.astro";
+import HomeFeatures from "../components/home/HomeFeatures.astro";
 ---
 
-<MainLayout title="Inicio | PalCole" active="inicio">
-    <SessionStatus />
+<MainLayout
+    title="Inicio | PalCole"
+    active="inicio"
+    background="#e5f1f1"
+    fullWidth={true}
+>
+    <Hero />
+
+    <HomeFeatures />
 </MainLayout>
