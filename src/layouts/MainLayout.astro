@@ -4,8 +4,8 @@ import Navbar from "../components/navigation/Navbar.astro";
 
 interface Props {
     title?: string;
-    active?: "inicio" | "favoritos" | "vender" |
-             "buzon" | "promociones" | "perfil";
+    active?: "inicio" | "mercado" | "favoritos" |
+             "vender" | "buzon" | "promociones" | "perfil";
     fullWidth?: boolean;
     background?: string;
 }
@@ -69,11 +69,22 @@ const {
         box-sizing: border-box;
         width: 100%;
         min-height: 100vh;
+        padding-top: var(--navbar-height);
         font-family: "Poppins", Arial, sans-serif;
     }
 
     .main-navbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+
         width: 100%;
+        box-sizing: border-box;
+        z-index: 1000;
+
+        background-color: transparent;
+        pointer-events: none;
     }
 
     .main-content {
