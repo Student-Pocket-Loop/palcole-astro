@@ -470,7 +470,7 @@ const navItems = [
         padding: 4px;
 
         border-radius: 999px;
-        background-color: #bffbd9;
+        background-color: var(--color-mint);
 
         pointer-events: auto;
 
@@ -497,7 +497,7 @@ const navItems = [
 
         border-radius: 999px;
 
-        color: #172e36;
+        color: var(--color-text);
         font-size: 14px;
         font-weight: 400;
         text-decoration: none;
@@ -507,11 +507,11 @@ const navItems = [
     }
 
     .navbar-link:hover {
-        background-color: #a7e3bf;
+        background-color: var(--color-green-muted);
     }
 
     .navbar-link.active {
-        background-color: #92cdaa;
+        background-color: var(--color-green-soft);
     }
 
     /* Perfil */
@@ -527,8 +527,8 @@ const navItems = [
         height: 48px;
 
         border-radius: 50%;
-        background-color: #bffbd9;
-        color: #111;
+        background-color: var(--color-mint);
+        color: var(--color-text);
 
         text-decoration: none;
         pointer-events: auto;
@@ -540,7 +540,7 @@ const navItems = [
     }
 
     .navbar-profile:hover {
-        background-color: #92cdaa;
+        background-color: var(--color-green-soft);
     }
 
     .is-compact:not(.is-open) .navbar-profile {
@@ -572,8 +572,8 @@ const navItems = [
         border: none;
         border-radius: 50%;
 
-        background-color: #bffbd9;
-        color: #111;
+        background-color: var(--color-mint);
+        color: var(--color-text);
 
         cursor: pointer;
 
@@ -605,7 +605,7 @@ const navItems = [
     }
 
     .navbar-toggle:hover {
-        background-color: #92cdaa;
+        background-color: var(--color-green-soft);
     }
 
     .menu-icon {
@@ -649,7 +649,7 @@ const navItems = [
     .navbar-link:focus-visible,
     .navbar-toggle:focus-visible,
     .navbar-profile:focus-visible {
-        outline: 2px solid #00514f;
+        outline: 2px solid var(--color-logo);
         outline-offset: -3px;
     }
 
@@ -698,10 +698,10 @@ const navItems = [
             padding: 18px;
 
             border-radius: 22px;
-            background-color: #bffbd9;
+            background-color: var(--color-mint);
 
             box-shadow:
-                0 10px 30px rgba(0, 0, 0, 0.1);
+                0 10px 30px color-mix(in srgb, var(--color-text) 10%, transparent);
 
             transform-origin: top right;
 
