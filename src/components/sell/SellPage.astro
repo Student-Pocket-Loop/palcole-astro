@@ -1,0 +1,710 @@
+---
+const conditions = [
+    { value: "NUEVO", label: "Nuevo" },
+    { value: "COMO_NUEVO", label: "Como nuevo" },
+    { value: "USADO", label: "Usado" },
+    { value: "DETERIORADO", label: "Deteriorado" }
+];
+
+const maxPhotos = 5;
+---
+
+<section class="sell-page">
+
+    <header class="sell-header">
+        <h1>Vender un producto</h1>
+        <p>Sube tu material académico y dale una segunda vida</p>
+    </header>
+
+    <div class="sell-columns">
+
+        <form class="sell-form" id="sell-form">
+
+            <section
+                class="panel photo-panel"
+                aria-labelledby="photos-title"
+            >
+                <h2 id="photos-title">Fotos</h2>
+
+                <p class="hint">
+                    Puedes añadir hasta {maxPhotos} fotos. La primera
+                    será la portada del anuncio.
+                </p>
+
+                <div
+                    class="photo-slots"
+                    id="photo-slots"
+                    aria-label="Fotos del anuncio"
+                    data-camera-icon="/images/camera.png"
+                    data-add-icon="/images/anadir.png"
+                    data-remove-icon="/images/cruz.png"
+                    data-max-photos={maxPhotos}
+                >
+                    <button
+                        class="photo-slot add-photo-slot cover-slot"
+                        type="button"
+                        aria-label="Añadir foto de portada"
+                    >
+                        <img
+                            class="camera-icon"
+                            src="/images/camera.png"
+                            alt=""
+                        />
+                        <span class="cover-label">Añadir fotos</span>
+                    </button>
+
+                    {
+                        Array.from(
+                            { length: maxPhotos - 1 },
+                            (_, index) => index + 2
+                        ).map((number) => (
+                            <button
+                                class="photo-slot add-photo-slot"
+                                type="button"
+                                aria-label={`Añadir foto ${number}`}
+                            >
+                                <img
+                                    class="add-icon"
+                                    src="/images/anadir.png"
+                                    alt=""
+                                />
+                            </button>
+                        ))
+                    }
+                </div>
+
+                <input
+                    class="file-input"
+                    id="photo-input"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                />
+            </section>
+
+            <section
+                class="panel details-panel"
+                aria-labelledby="details-title"
+            >
+                <h2 id="details-title">Detalles del artículo</h2>
+
+                <label class="field title-field">
+                    <span>Título</span>
+
+                    <input
+                        id="item-title"
+                        name="title"
+                        type="text"
+                        placeholder="Ej. Libro de Programación 1º DAW"
+                        maxlength="150"
+                        required
+                    />
+                </label>
+
+                <div class="field-row">
+
+                    <label class="field">
+                        <span>Categoría</span>
+
+                        <select
+                            id="item-category"
+                            name="category"
+                            required
+                        >
+                            <option value="" selected disabled>
+                                Selecciona una categoría
+                            </option>
+                        </select>
+                    </label>
+
+                    <label class="field">
+                        <span>Precio</span>
+
+                        <span class="price-input">
+                            <input
+                                id="item-price"
+                                name="price"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                placeholder="0,00"
+                                required
+                            />
+                            <span>€</span>
+                        </span>
+                    </label>
+
+                </div>
+
+                <label class="field">
+                    <span>Descripción</span>
+
+                    <textarea
+                        id="item-description"
+                        name="description"
+                        placeholder="Cuenta el estado del material, la edición, el curso al que pertenece..."
+                        required
+                    ></textarea>
+                </label>
+            </section>
+
+            <section
+                class="panel condition-panel"
+                aria-labelledby="condition-title"
+            >
+                <h2 id="condition-title">Estado</h2>
+
+                <fieldset class="condition-fieldset">
+                    <legend>Estado del artículo</legend>
+
+                    <div class="condition-options">
+                        {
+                            conditions.map((condition, index) => (
+                                <label
+                                    class:list={[
+                                        "condition-pill",
+                                        { selected: index === 0 }
+                                    ]}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="condition"
+                                        value={condition.value}
+                                        checked={index === 0}
+                                    />
+                                    <span>{condition.label}</span>
+                                </label>
+                            ))
+                        }
+                    </div>
+                </fieldset>
+
+                <label class="field location-field">
+                    <span>Lugar de entrega</span>
+
+                    <span class="location-input">
+                        <input
+                            name="location"
+                            type="text"
+                            value="Instituto Santa Joaquina de Vedruna"
+                            aria-label="Lugar de entrega"
+                        />
+                        <img
+                            class="location-icon"
+                            src="/images/location.png"
+                            alt=""
+                        />
+                    </span>
+                </label>
+
+                <p class="delivery-note">
+                    La entrega se acuerda en persona dentro del centro
+                    educativo, sin envíos.
+                </p>
+            </section>
+
+        </form>
+
+        <div class="sell-preview">
+
+            <section
+                class="panel preview-panel"
+                aria-labelledby="preview-title"
+            >
+                <h2 id="preview-title">Vista previa</h2>
+
+                <p class="hint">
+                    Así verá tu anuncio los demás estudiantes.
+                </p>
+
+                <article class="listing-card">
+                    <div class="listing-image-wrap">
+                        <img
+                            id="preview-image"
+                            src="/images/vista-previa.png"
+                            data-placeholder="/images/vista-previa.png"
+                            alt="Sin imagen seleccionada"
+                        />
+
+                        <button
+                            class="favorite-button"
+                            id="preview-favorite"
+                            type="button"
+                            aria-label="Guardar en favoritos"
+                            aria-pressed="false"
+                        >
+                            <img
+                                class="favorite-icon"
+                                src="/images/me-gusta.png"
+                                data-outline-icon="/images/me-gusta.png"
+                                data-selected-icon="/images/me-gusta (1).png"
+                                alt=""
+                            />
+                        </button>
+                    </div>
+
+                    <div class="listing-copy">
+                        <h3 id="preview-item-title">
+                            Wireless Noise-Canceling Headphones
+                        </h3>
+
+                        <p id="preview-item-price" class="listing-price">
+                            249,99 €
+                        </p>
+
+                        <button class="buy-button" type="button">
+                            Comprar
+                        </button>
+                    </div>
+                </article>
+
+                <button
+                    class="publish-button"
+                    id="publish-button"
+                    type="submit"
+                    form="sell-form"
+                >
+                    Publicar anuncio
+                </button>
+
+                <p
+                    class="sell-message"
+                    id="sell-message"
+                    role="status"
+                    aria-live="polite"
+                    hidden
+                ></p>
+            </section>
+
+            <aside class="tips-card">
+                <h2>Consejos para vender más rápido</h2>
+
+                <ul>
+                    <li>Usa fotos claras y con buena luz</li>
+                    <li>Indica el curso y la edición del libro</li>
+                    <li>Responde pronto a los mensajes</li>
+                </ul>
+            </aside>
+
+        </div>
+
+    </div>
+
+</section>
+
+<script>
+    import {
+        ApiError,
+        getErrorMessage
+    } from "../../services/authService";
+
+    import {
+        getSellCategories,
+        publishAcademicItem
+    } from "../../services/sellService";
+
+    import {
+        getCurrentUser,
+        getSession
+    } from "../../services/tokenService";
+
+    import type { ItemCondition } from "../../types/market";
+
+    function getElement<T extends HTMLElement>(id: string): T {
+        const element = document.getElementById(id);
+
+        if (!element) {
+            throw new Error(
+                `No se encontró el elemento ${id}`
+            );
+        }
+
+        return element as T;
+    }
+
+    const form = getElement<HTMLFormElement>("sell-form");
+
+    const slots = getElement<HTMLDivElement>("photo-slots");
+    const photoInput = getElement<HTMLInputElement>("photo-input");
+
+    const titleInput = getElement<HTMLInputElement>("item-title");
+    const priceInput = getElement<HTMLInputElement>("item-price");
+    const categorySelect = getElement<HTMLSelectElement>("item-category");
+    const descriptionInput =
+        getElement<HTMLTextAreaElement>("item-description");
+
+    const previewImage = getElement<HTMLImageElement>("preview-image");
+
+    const previewImageWrap = previewImage.closest<HTMLElement>(
+        ".listing-image-wrap"
+    );
+    const previewTitle = getElement<HTMLElement>("preview-item-title");
+    const previewPrice = getElement<HTMLElement>("preview-item-price");
+
+    const favoriteButton =
+        getElement<HTMLButtonElement>("preview-favorite");
+
+    const publishButton =
+        getElement<HTMLButtonElement>("publish-button");
+
+    const message = getElement<HTMLParagraphElement>("sell-message");
+
+    const cameraIcon = slots.dataset.cameraIcon ?? "";
+    const addIcon = slots.dataset.addIcon ?? "";
+    const removeIcon = slots.dataset.removeIcon ?? "";
+
+    const maxPhotos = Number(slots.dataset.maxPhotos) || 5;
+
+    const defaultTitle = "Wireless Noise-Canceling Headphones";
+    const defaultPrice = "249,99 €";
+
+    const currencyFormatter = new Intl.NumberFormat("es-ES", {
+        style: "currency",
+        currency: "EUR"
+    });
+
+    let photos: File[] = [];
+    let photoUrls: string[] = [];
+
+    function showMessage(text: string, isError = false) {
+        message.textContent = text;
+        message.classList.toggle("is-error", isError);
+        message.hidden = !text;
+    }
+
+    function createIcon(className: string, src: string) {
+        const icon = document.createElement("img");
+
+        icon.className = className;
+        icon.src = src;
+        icon.alt = "";
+
+        return icon;
+    }
+
+    function renderPhotoSlots() {
+        photoUrls.forEach((url) => URL.revokeObjectURL(url));
+
+        photoUrls = photos.map((photo) =>
+            URL.createObjectURL(photo)
+        );
+
+        slots.replaceChildren();
+
+        for (let index = 0; index < maxPhotos; index++) {
+            const photo = photos[index];
+
+            if (photo) {
+                const slot = document.createElement("div");
+
+                slot.className = `photo-slot has-photo${
+                    index === 0 ? " cover-slot" : ""
+                }`;
+
+                const image = document.createElement("img");
+
+                image.className = "uploaded-photo";
+                image.src = photoUrls[index];
+                image.alt = `Foto ${index + 1} del anuncio`;
+
+                const removeButton =
+                    document.createElement("button");
+
+                removeButton.className = "remove-photo";
+                removeButton.type = "button";
+                removeButton.dataset.index = String(index);
+                removeButton.setAttribute(
+                    "aria-label",
+                    `Quitar foto ${index + 1}`
+                );
+                removeButton.append(
+                    createIcon("remove-photo-icon", removeIcon)
+                );
+
+                slot.append(image, removeButton);
+                slots.append(slot);
+
+                continue;
+            }
+
+            const slot = document.createElement("button");
+
+            slot.className = `photo-slot add-photo-slot${
+                index === 0 ? " cover-slot" : ""
+            }`;
+            slot.type = "button";
+            slot.setAttribute(
+                "aria-label",
+                index === 0
+                    ? "Añadir foto de portada"
+                    : `Añadir foto ${index + 1}`
+            );
+
+            slot.append(
+                createIcon(
+                    index === 0 ? "camera-icon" : "add-icon",
+                    index === 0 ? cameraIcon : addIcon
+                )
+            );
+
+            if (index === 0) {
+                const label = document.createElement("span");
+
+                label.className = "cover-label";
+                label.textContent = "Añadir fotos";
+
+                slot.append(label);
+            }
+
+            slots.append(slot);
+        }
+
+        previewImage.src =
+            photoUrls[0] ??
+            previewImage.dataset.placeholder ??
+            "";
+
+        previewImageWrap?.classList.toggle(
+            "is-placeholder",
+            !photoUrls[0]
+        );
+    }
+
+    function addPhotos(fileList: FileList | null) {
+        if (!fileList) return;
+
+        const room = maxPhotos - photos.length;
+
+        if (room <= 0) return;
+
+        const selected = Array.from(fileList).filter(
+            (file) => file.type.startsWith("image/")
+        );
+
+        photos.push(...selected.slice(0, room));
+
+        renderPhotoSlots();
+    }
+
+    slots.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element)) return;
+
+        const removeButton =
+            event.target.closest<HTMLButtonElement>(".remove-photo");
+
+        if (removeButton) {
+            const index = Number(removeButton.dataset.index);
+
+            if (
+                Number.isInteger(index) &&
+                index >= 0 &&
+                index < photos.length
+            ) {
+                photos.splice(index, 1);
+                renderPhotoSlots();
+            }
+
+            return;
+        }
+
+        if (event.target.closest(".add-photo-slot")) {
+            photoInput.click();
+        }
+    });
+
+    photoInput.addEventListener("change", () => {
+        addPhotos(photoInput.files);
+
+        // Permite volver a elegir el mismo archivo.
+        photoInput.value = "";
+    });
+
+    titleInput.addEventListener("input", () => {
+        previewTitle.textContent =
+            titleInput.value.trim() || defaultTitle;
+    });
+
+    priceInput.addEventListener("input", () => {
+        const value = Number(priceInput.value);
+
+        previewPrice.textContent =
+            priceInput.value && Number.isFinite(value)
+                ? currencyFormatter.format(value)
+                : defaultPrice;
+    });
+
+    favoriteButton.addEventListener("click", () => {
+        const isFavorite =
+            favoriteButton.getAttribute("aria-pressed") === "true";
+
+        const icon =
+            favoriteButton.querySelector<HTMLImageElement>(
+                ".favorite-icon"
+            );
+
+        if (!icon) return;
+
+        const outlineIcon = icon.dataset.outlineIcon ?? "";
+        const selectedIcon = icon.dataset.selectedIcon ?? "";
+
+        favoriteButton.setAttribute(
+            "aria-pressed",
+            String(!isFavorite)
+        );
+
+        favoriteButton.setAttribute(
+            "aria-label",
+            isFavorite
+                ? "Guardar en favoritos"
+                : "Quitar de favoritos"
+        );
+
+        favoriteButton.classList.toggle(
+            "is-favorite",
+            !isFavorite
+        );
+
+        icon.src = isFavorite ? outlineIcon : selectedIcon;
+    });
+
+    form.querySelectorAll<HTMLInputElement>(
+        'input[name="condition"]'
+    ).forEach((input) => {
+        input.addEventListener("change", () => {
+            form.querySelectorAll(".condition-pill")
+                .forEach((pill) => {
+                    pill.classList.remove("selected");
+                });
+
+            input.closest(".condition-pill")
+                ?.classList.add("selected");
+        });
+    });
+
+    async function loadCategories() {
+        try {
+            const categories = await getSellCategories();
+
+            const placeholder = new Option(
+                "Selecciona una categoría",
+                ""
+            );
+
+            placeholder.disabled = true;
+            placeholder.selected = true;
+
+            categorySelect.replaceChildren(placeholder);
+
+            categories.forEach((category) => {
+                categorySelect.add(
+                    new Option(
+                        category.name,
+                        String(category.categoryId)
+                    )
+                );
+            });
+
+        } catch (error) {
+            showMessage(getErrorMessage(error), true);
+        }
+    }
+
+    publishButton.addEventListener("click", (event) => {
+        if (getSession()) return;
+
+        event.preventDefault();
+
+        window.location.href = "/auth";
+    });
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        showMessage("");
+
+        if (!form.reportValidity()) return;
+
+        if (photos.length === 0) {
+            showMessage(
+                "Añade al menos una foto del producto.",
+                true
+            );
+
+            return;
+        }
+
+        publishButton.disabled = true;
+        publishButton.textContent = "Publicando...";
+
+        try {
+            const user = await getCurrentUser();
+
+            if (!user) {
+                window.location.href = "/auth";
+                return;
+            }
+
+            const condition =
+                form.querySelector<HTMLInputElement>(
+                    'input[name="condition"]:checked'
+                )?.value as ItemCondition;
+
+            const priceText = priceInput.value.trim();
+            const price = priceText
+                ? Number(priceText.replace(",", "."))
+                : 0;
+
+            const item = await publishAcademicItem(
+                {
+                    studentId: user.userId,
+                    categoryId: Number(categorySelect.value),
+                    title: titleInput.value.trim(),
+                    description: descriptionInput.value.trim(),
+                    price: Number.isFinite(price) ? price : 0,
+                    itemCondition: condition,
+                    listingType: "VENTA"
+                },
+                photos
+            );
+
+            window.location.href =
+                `/academicItem?id=${encodeURIComponent(item.itemId)}`;
+
+        } catch (error) {
+            if (error instanceof ApiError) {
+                // Sesión caducada o token rechazado por el servidor.
+                if (error.status === 401) {
+                    window.location.href = "/auth";
+                    return;
+                }
+
+                // El servicio de sesión ha eliminado los tokens al no
+                // poder renovarlos: hay que volver a iniciar sesión.
+                if (error.status === 400 && !getSession()) {
+                    window.location.href = "/auth";
+                    return;
+                }
+
+                // Error de validación del anuncio: muestra qué campo falla.
+                if (
+                    error.status === 400 &&
+                    error.message &&
+                    error.message !==
+                        "Comprueba los datos introducidos."
+                ) {
+                    showMessage(error.message, true);
+                    return;
+                }
+            }
+
+            showMessage(getErrorMessage(error), true);
+
+        } finally {
+            publishButton.disabled = false;
+            publishButton.textContent = "Publicar anuncio";
+        }
+    });
+
+    renderPhotoSlots();
+    void loadCategories();
+</script>
