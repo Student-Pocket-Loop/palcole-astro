@@ -1,7 +1,4 @@
-node_modules/
-dist/
-.astro/
-.git/
-.gitignore
+node_modules
+dist
+.git
 .env
-.env.*
