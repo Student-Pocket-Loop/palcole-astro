@@ -1,0 +1,29 @@
+<section class="profile-card" aria-labelledby="location-title">
+	<h2 id="location-title">Centro y ubicación</h2>
+	<p class="card-description">Las entregas se acuerdan siempre dentro del centro educativo</p>
+
+	<div class="profile-grid">
+		<div class="profile-field">
+			<label for="center">Centro educativo</label>
+			<select id="center" name="center" disabled>
+				<option value="" selected>Sin datos disponibles</option>
+			</select>
+		</div>
+		<div class="profile-field">
+			<label for="course">Curso</label>
+			<select id="course" name="course" disabled>
+				<option value="" selected>Sin datos disponibles</option>
+			</select>
+		</div>
+		<div class="profile-field full">
+			<label for="location">Ubicación</label>
+			<div class="input-with-icon">
+				<input id="location" name="location" type="text" maxlength="150" disabled />
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" />
+					<circle cx="12" cy="10" r="2.3" />
+				</svg>
+			</div>
+		</div>
+	</div>
+</section>

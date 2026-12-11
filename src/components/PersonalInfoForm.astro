@@ -1,0 +1,35 @@
+<section class="profile-card" aria-labelledby="personal-title">
+	<h2 id="personal-title">Datos personales</h2>
+	<p class="card-description">Así te verán los demás estudiantes</p>
+
+	<div class="profile-grid">
+		<div class="profile-field">
+			<label for="name">Nombre</label>
+			<input id="name" name="name" type="text" maxlength="100" disabled />
+		</div>
+		<div class="profile-field">
+			<label for="surname">Apellidos</label>
+			<input id="surname" name="surname" type="text" maxlength="100" disabled />
+		</div>
+		<div class="profile-field">
+			<label for="username">Nombre de usuario</label>
+			<input id="username" name="username" type="text" maxlength="100" required disabled />
+		</div>
+		<div class="profile-field">
+			<label for="phone">Teléfono (opcional)</label>
+			<input id="phone" name="phone" type="tel" maxlength="30" disabled />
+		</div>
+		<div class="profile-field full">
+			<div class="field-label-row">
+				<label for="email">Correo electrónico</label>
+				<span id="email-verified-badge" class="verified-badge" hidden></span>
+			</div>
+			<input id="email" name="email" type="email" maxlength="150" required disabled />
+		</div>
+		<div class="profile-field full">
+			<label for="bio">Sobre ti</label>
+			<textarea id="bio" name="bio" maxlength="200" disabled></textarea>
+			<span id="bio-counter" class="field-hint">0/200 caracteres</span>
+		</div>
+	</div>
+</section>
