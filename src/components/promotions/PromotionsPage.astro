@@ -17,9 +17,7 @@ import PromotionCard from './PromotionCard.astro';
 				aria-controls="promotion-filters"
 				aria-expanded="true"
 			>
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-					<path d="M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6" />
-				</svg>
+				<img class="filter-icon" src="/images/Filtros.png" alt="" />
 				Filtros
 			</button>
 
@@ -58,12 +56,20 @@ import PromotionCard from './PromotionCard.astro';
 	<div id="promotion-grid" class="promotion-grid" aria-live="polite"></div>
 	<button id="load-more-promotions" class="load-more" type="button" hidden>Cargar más promociones</button>
 	<p id="copy-message" class="copy-message" role="status" aria-live="polite" hidden></p>
+	<p id="promotion-favorite-message" class="copy-message" role="status" aria-live="polite" hidden></p>
 
 	<PromotionCard />
 </section>
 
 <script>
 	import { getPromotionCategories, getPromotions } from '../../services/promotionService';
+	import {
+		addFavoritePromotion,
+		isFavoritePromotion,
+		removeFavoritePromotion,
+	} from '../../services/favoritesService';
+	import { getCurrentUser } from '../../services/tokenService';
+	import { ApiError } from '../../services/authService';
 	import type { Promotion, PromotionCategory, PromotionFilters } from '../../types/promotion';
 
 	const grid = getElement<HTMLDivElement>('#promotion-grid');
@@ -71,6 +77,7 @@ import PromotionCard from './PromotionCard.astro';
 	const message = getElement<HTMLParagraphElement>('#promotion-message');
 	const filterMessage = getElement<HTMLParagraphElement>('#promotion-filter-message');
 	const copyMessage = getElement<HTMLParagraphElement>('#copy-message');
+	const favoriteMessage = getElement<HTMLParagraphElement>('#promotion-favorite-message');
 	const filtersPanel = getElement<HTMLDivElement>('#promotion-filters');
 	const filtersToggle = getElement<HTMLButtonElement>('#filters-toggle');
 	const discountFilter = getElement<HTMLSelectElement>('#discount-filter');
@@ -85,6 +92,22 @@ import PromotionCard from './PromotionCard.astro';
 	let requestVersion = 0;
 	let lastPage = false;
 	let categories: PromotionCategory[] = [];
+
+	const promotionArtColors = [
+		'var(--color-peach)',
+		'var(--color-sky-blue)',
+		'var(--color-pink-pastel)',
+		'var(--color-mint)',
+		'var(--color-yellow-pastel)',
+		'var(--color-sky-blue)',
+	];
+
+	const currentUserPromise = getCurrentUser()
+		.then((user) => ({ user, failed: false }))
+		.catch(() => {
+			setMessage(favoriteMessage, 'No se ha podido comprobar tu sesión.', true);
+			return { user: null, failed: true };
+		});
 
 	function getElement<T extends HTMLElement>(selector: string): T {
 		const element = document.querySelector<T>(selector);
@@ -111,10 +134,10 @@ import PromotionCard from './PromotionCard.astro';
 		if (/cafe|comida|bebida|bolleria/.test(value)) return '/images/cafe.png';
 		if (/cine|ocio|entrada|video/.test(value)) return '/images/boton-de-reproduccion.png';
 		if (/libro|lectura/.test(value)) return '/images/libro.png';
-		if (/tecnolog|ordenador|informat|electron/.test(value)) return '/images/monitor2.png';
-		if (/papel|escolar|lapiz|material/.test(value)) return '/images/lapiz.png';
+		if (/tecnolog|ordenador|informat|electron|raton|calculadora/.test(value)) return '/images/monitor2.png';
+		if (/apunte|cuaderno|fotocopia|encuadern|papel|escolar|lapiz|material/.test(value)) return '/images/lapiz.png';
 		if (/mochila|estuche/.test(value)) return '/images/etiqueta.png';
-		return '/images/sticky-note.png';
+		return '/images/etiqueta.png';
 	}
 
 	function remainingText(endDate: string): string {
@@ -141,10 +164,92 @@ import PromotionCard from './PromotionCard.astro';
 		return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(value);
 	}
 
+	async function configureFavorite(
+		button: HTMLButtonElement,
+		promotionId: number,
+	): Promise<void> {
+		const { user, failed } = await currentUserPromise;
+
+		if (!button.isConnected) return;
+
+		if (failed) {
+			button.title = 'No se ha podido comprobar tu sesión.';
+			return;
+		}
+
+		if (!user) {
+			button.disabled = false;
+			button.addEventListener('click', () => {
+				window.location.href = '/auth';
+			});
+			return;
+		}
+
+		let favorite = false;
+
+		function updateButton(): void {
+			button.setAttribute('aria-pressed', String(favorite));
+			button.setAttribute(
+				'aria-label',
+				favorite ? 'Quitar de favoritos' : 'Añadir a favoritos',
+			);
+		}
+
+		try {
+			favorite = await isFavoritePromotion(user.userId, promotionId);
+			updateButton();
+			button.disabled = false;
+		} catch {
+			button.title = 'No se ha podido consultar este favorito.';
+			setMessage(favoriteMessage, 'No se han podido cargar algunos favoritos.', true);
+			return;
+		}
+
+		button.addEventListener('click', async () => {
+			if (button.disabled) return;
+
+			button.disabled = true;
+			favoriteMessage.hidden = true;
+
+			try {
+				if (favorite) {
+					await removeFavoritePromotion(user.userId, promotionId);
+				} else {
+					await addFavoritePromotion(user.userId, promotionId);
+				}
+
+				favorite = !favorite;
+				updateButton();
+			} catch (error) {
+				if (error instanceof ApiError && error.status === 409 && !favorite) {
+					// El backend ya tenía guardada esta promoción: se deja marcada.
+					favorite = true;
+					updateButton();
+				} else if (error instanceof ApiError && error.status === 404 && favorite) {
+					// Ya no estaba en favoritos: se deja desmarcada.
+					favorite = false;
+					updateButton();
+				} else {
+					setMessage(favoriteMessage, 'No se ha podido actualizar el favorito.', true);
+				}
+			} finally {
+				button.disabled = false;
+			}
+		});
+	}
+
 	function appendPromotion(promotion: Promotion): void {
 		const fragment = template.content.cloneNode(true) as DocumentFragment;
 		const card = fragment.querySelector<HTMLElement>('.promotion-card');
 		if (!card) throw new Error('La plantilla de promoción no contiene una tarjeta.');
+
+		const favoriteButton = card.querySelector<HTMLButtonElement>('.promotion-favorite');
+		if (!favoriteButton) throw new Error('La plantilla de promoción no contiene el botón de favorito.');
+
+		card.style.setProperty(
+			'--promotion-art-bg',
+			promotionArtColors[grid.childElementCount % promotionArtColors.length],
+		);
 
 		const categoryName = getCategoryName(promotion.categoryId);
 		const icon = card.querySelector<HTMLImageElement>('.promotion-icon');
@@ -189,6 +294,8 @@ import PromotionCard from './PromotionCard.astro';
 		}
 
 		grid.append(fragment);
+
+		void configureFavorite(favoriteButton, promotion.promotionId);
 	}
 
 	function getFilters(): PromotionFilters {
