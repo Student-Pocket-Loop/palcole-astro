@@ -1,0 +1,88 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import ProfileNavbar from "../../components/ProfileNavbar.astro";
+import ProfileSidebar from "../../components/ProfileSidebar.astro";
+---
+
+<Layout title="Mis ventas | PalCole">
+    <div class="profile-shell" data-sales-page>
+        <ProfileNavbar />
+        <div class="profile-layout">
+            <ProfileSidebar />
+            <main class="profile-content" id="main-content">
+                <h1>Ventas</h1>
+
+                <section id="sales-loading" class="sales-loading" role="status" aria-label="Cargando ventas">
+                    <div class="sales-filters-skeleton" aria-hidden="true">
+                        <span></span><span></span><span></span><span></span>
+                    </div>
+                    <div class="sales-summary-skeleton" aria-hidden="true">
+                        <div></div><div></div><div></div>
+                    </div>
+                    <div class="sales-card-skeletons" aria-hidden="true">
+                        <div class="sales-card-skeleton">
+                            <span class="sales-skeleton-image"></span>
+                            <span class="sales-skeleton-lines"><i></i><i></i></span>
+                            <span class="sales-skeleton-badge"></span>
+                        </div>
+                        <div class="sales-card-skeleton">
+                            <span class="sales-skeleton-image"></span>
+                            <span class="sales-skeleton-lines"><i></i><i></i></span>
+                            <span class="sales-skeleton-badge"></span>
+                        </div>
+                        <div class="sales-card-skeleton">
+                            <span class="sales-skeleton-image"></span>
+                            <span class="sales-skeleton-lines"><i></i><i></i></span>
+                            <span class="sales-skeleton-badge"></span>
+                        </div>
+                        <div class="sales-card-skeleton">
+                            <span class="sales-skeleton-image"></span>
+                            <span class="sales-skeleton-lines"><i></i><i></i></span>
+                            <span class="sales-skeleton-badge"></span>
+                        </div>
+                        <div class="sales-card-skeleton">
+                            <span class="sales-skeleton-image"></span>
+                            <span class="sales-skeleton-lines"><i></i><i></i></span>
+                            <span class="sales-skeleton-badge"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="sales-error" class="sales-error" role="alert" hidden>
+                    <p id="sales-error-message">No se pudieron cargar las ventas.</p>
+                    <button class="retry-button" id="retry-sales" type="button">Reintentar</button>
+                </section>
+
+                <div id="sales-view" hidden>
+                    <nav class="sales-filters" id="sales-filters" aria-label="Filtrar ventas"></nav>
+                    <section class="sales-summary" aria-label="Resumen de ventas">
+                        <article class="summary-card">
+                            <span>Ingresos totales</span>
+                            <strong class="income-value" id="total-income"></strong>
+                        </article>
+                        <article class="summary-card">
+                            <span>Artículos vendidos</span>
+                            <strong id="completed-count"></strong>
+                        </article>
+                        <article class="summary-card">
+                            <span>Pendientes de entrega</span>
+                            <strong id="reserved-count"></strong>
+                        </article>
+                    </section>
+
+                    <section class="sales-list" id="sales-list" aria-label="Listado de ventas"></section>
+                    <section class="sales-empty" id="sales-empty" hidden>
+                        <p id="sales-empty-message">Todavía no tienes ventas.</p>
+                        <a class="upload-link" href="/vender">Subir producto</a>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        import { setupSalesPage } from "../../scripts/sales";
+
+        setupSalesPage();
+    </script>
+</Layout>

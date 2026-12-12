@@ -1,0 +1,17 @@
+{
+  "name": "palcole-perfil-ventas",
+  "type": "module",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "npm run build"
+  },
+  "dependencies": {
+    "astro": "^6.4.8"
+  }
+}
