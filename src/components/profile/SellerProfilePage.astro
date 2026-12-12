@@ -1,0 +1,423 @@
+---
+import ProductCard from "../market/ProductCard.astro";
+---
+
+<section class="seller-page" id="seller-profile">
+	<a class="seller-back-link" id="sellerBackLink" href="/market">
+		<img src="/images/flecha-correcta.png" alt="" />
+		<span>Volver</span>
+	</a>
+
+	<p class="seller-feedback" id="sellerFeedback" role="status" aria-live="polite">
+		Cargando perfil...
+	</p>
+
+	<div id="sellerContent" hidden>
+		<header class="seller-header">
+			<div class="seller-avatar" id="sellerAvatar" aria-hidden="true">V</div>
+
+			<div class="seller-main">
+				<h1 id="sellerName"></h1>
+
+				<p class="seller-center">
+					<img src="/images/location.png" alt="" />
+					<span id="sellerCenter"></span>
+				</p>
+
+				<a class="seller-rating" id="sellerRatingLink" href="#">
+					<span id="sellerStars"></span>
+					<strong id="sellerAverage">—</strong>
+					<span class="seller-rating-label" id="sellerReviewCount">Sin reseñas</span>
+				</a>
+			</div>
+
+			<a class="seller-message-button" id="sellerMessageButton" href="#">
+				Enviar mensaje
+			</a>
+		</header>
+
+		<section class="seller-section" aria-labelledby="seller-products-title">
+			<div class="seller-section-heading">
+				<h2 id="seller-products-title">Productos a la venta</h2>
+			</div>
+
+			<p class="seller-empty-state" id="sellerProductsEmpty" hidden>
+				Este vendedor no tiene productos a la venta.
+			</p>
+
+			<div class="seller-products-grid" id="sellerProducts"></div>
+
+			<button
+				class="seller-see-more"
+				id="sellerProductsMore"
+				type="button"
+				hidden
+			>
+				Mostrar más
+			</button>
+		</section>
+
+		<section class="seller-section" aria-labelledby="seller-reviews-title">
+			<div class="seller-section-heading">
+				<h2 id="seller-reviews-title">Reseñas</h2>
+			</div>
+
+			<p class="seller-empty-state" id="sellerReviewsEmpty" hidden>
+				Este vendedor todavía no tiene reseñas.
+			</p>
+
+			<div class="seller-reviews-list" id="sellerReviewsPreview"></div>
+
+			<a class="seller-see-more" id="sellerSeeMoreReviews" href="#" hidden>
+				Ver más
+			</a>
+		</section>
+	</div>
+
+	<ProductCard />
+</section>
+
+<script>
+	import {
+		fetchPublicSeller,
+		fetchSellerReviews,
+	} from "../../services/academicItemService";
+	import { getImageUrl } from "../../services/marketService";
+	import type { AcademicItem, PublicSeller, SellerReview } from "../../types/academicItem";
+	import { createProductCard } from "../../utils/productCard";
+	import {
+		createStars,
+		formatProductPrice,
+		formatReviewDate,
+		getAverageRating,
+		getVisibleReviews,
+		loadReviewerNames,
+		loadReviewItems,
+	} from "../../utils/sellerReviews";
+
+	const MAX_PREVIEW_REVIEWS = 3;
+
+	let productItems: NonNullable<PublicSeller["activeItems"]> = [];
+	let productsExpanded = false;
+
+	const feedback = getElement<HTMLParagraphElement>("#sellerFeedback");
+	const content = getElement<HTMLElement>("#sellerContent");
+	const backLink = getElement<HTMLAnchorElement>("#sellerBackLink");
+
+	backLink.addEventListener("click", (event) => {
+		if (window.history.length > 1) {
+			event.preventDefault();
+			window.history.back();
+		}
+	});
+
+	const sellerId = new URLSearchParams(window.location.search).get("id");
+
+	if (sellerId === null || !/^\d+$/.test(sellerId)) {
+		showError("El identificador del vendedor no es válido.");
+	} else {
+		void loadSellerProfile(sellerId);
+	}
+
+	async function loadSellerProfile(id: string): Promise<void> {
+		const [sellerResult, reviewsResult] = await Promise.allSettled([
+			fetchPublicSeller(id),
+			fetchSellerReviews(id),
+		]);
+
+		if (sellerResult.status === "rejected") {
+			showError("No se pudo cargar el perfil del vendedor.");
+			return;
+		}
+
+		const reviews =
+			reviewsResult.status === "fulfilled"
+				? getVisibleReviews(reviewsResult.value)
+				: [];
+
+		renderProfile(sellerResult.value, reviews, id);
+
+		if (reviewsResult.status === "rejected") {
+			getElement<HTMLElement>("#sellerReviewsEmpty").textContent =
+				"No se han podido cargar las reseñas.";
+			getElement<HTMLElement>("#sellerReviewsEmpty").hidden = false;
+		}
+
+		feedback.hidden = true;
+		content.hidden = false;
+	}
+
+	function renderProfile(
+		seller: PublicSeller,
+		reviews: SellerReview[],
+		id: string,
+	): void {
+		const name = seller.username?.trim() || "Vendedor";
+
+		document.title = `${name} | PalCole`;
+
+		getElement<HTMLElement>("#sellerName").textContent = name;
+		getElement<HTMLElement>("#sellerAvatar").textContent =
+			name.charAt(0).toUpperCase();
+		getElement<HTMLElement>("#sellerCenter").textContent =
+			seller.educationalCenter || "Centro educativo no disponible";
+
+		const messageButton =
+			getElement<HTMLAnchorElement>("#sellerMessageButton");
+		messageButton.href = `/inbox?userId=${encodeURIComponent(id)}`;
+
+		renderRating(reviews, id);
+		renderProducts(seller.activeItems ?? []);
+		void renderReviews(reviews, id);
+	}
+
+	function renderRating(reviews: SellerReview[], id: string): void {
+		const average = getAverageRating(reviews);
+		const starsContainer = getElement<HTMLElement>("#sellerStars");
+		const ratingLink = getElement<HTMLAnchorElement>("#sellerRatingLink");
+
+		starsContainer.append(createStars(average ?? 0));
+
+		getElement<HTMLElement>("#sellerAverage").textContent =
+			average === null ? "—" : average.toFixed(1);
+		getElement<HTMLElement>("#sellerReviewCount").textContent =
+			reviews.length === 1 ? "1 reseña" : `${reviews.length} reseñas`;
+
+		ratingLink.href = `/seller-reviews?id=${encodeURIComponent(id)}`;
+	}
+
+	function renderProducts(items: PublicSeller["activeItems"]): void {
+		const grid = getElement<HTMLElement>("#sellerProducts");
+		const empty = getElement<HTMLElement>("#sellerProductsEmpty");
+		const more = getElement<HTMLButtonElement>("#sellerProductsMore");
+		const template = getElement<HTMLTemplateElement>("#product-card-template");
+
+		productItems = (items ?? []).filter(
+			(item) => item.saleStatus === "DISPONIBLE",
+		);
+		productsExpanded = false;
+
+		empty.hidden = productItems.length > 0;
+		grid.replaceChildren();
+		more.hidden = true;
+
+		if (!productItems.length) return;
+
+		for (const item of productItems) {
+			const purchaseUrl =
+				`/compra/confirmar?itemId=${encodeURIComponent(item.itemId)}`;
+			const card = createProductCard(item, template, purchaseUrl);
+			card.querySelector(".favorite-button")?.remove();
+			grid.append(card);
+		}
+
+		applyProductLimit();
+	}
+
+	function applyProductLimit(): void {
+		const grid = getElement<HTMLElement>("#sellerProducts");
+		const more = getElement<HTMLButtonElement>("#sellerProductsMore");
+		const cards = Array.from(grid.children) as HTMLElement[];
+		const columns = window.matchMedia("(max-width: 640px)").matches
+			? 1
+			: window.matchMedia("(max-width: 1024px)").matches
+				? 2
+				: 3;
+		const limit = columns * 2;
+
+		cards.forEach((card, index) => {
+			card.hidden = !productsExpanded && index >= limit;
+		});
+
+		const canShowMore = productItems.length > limit;
+
+		more.hidden = !canShowMore && !productsExpanded;
+		more.textContent = productsExpanded ? "Mostrar menos" : "Mostrar más";
+	}
+
+	getElement<HTMLButtonElement>("#sellerProductsMore").addEventListener(
+		"click",
+		() => {
+			productsExpanded = !productsExpanded;
+			applyProductLimit();
+		},
+	);
+
+	window.addEventListener("resize", () => {
+		if (productItems.length) {
+			applyProductLimit();
+		}
+	});
+
+	async function renderReviews(
+		reviews: SellerReview[],
+		id: string,
+	): Promise<void> {
+		const previewContainer =
+			getElement<HTMLElement>("#sellerReviewsPreview");
+		const empty = getElement<HTMLElement>("#sellerReviewsEmpty");
+		const seeMore = getElement<HTMLAnchorElement>("#sellerSeeMoreReviews");
+
+		previewContainer.replaceChildren();
+
+		if (!reviews.length) {
+			empty.hidden = false;
+			seeMore.hidden = true;
+			return;
+		}
+
+		empty.hidden = true;
+
+		const preview = reviews.slice(0, MAX_PREVIEW_REVIEWS);
+		const [names, items] = await Promise.all([
+			loadReviewerNames(preview),
+			loadReviewItems(preview),
+		]);
+
+		for (const review of preview) {
+			previewContainer.append(createReviewCard(review, names, items));
+		}
+
+		const hasMoreReviews = reviews.length > MAX_PREVIEW_REVIEWS;
+		const reviewsUrl = `/seller-reviews?id=${encodeURIComponent(id)}`;
+
+		seeMore.hidden = !hasMoreReviews;
+		seeMore.href = reviewsUrl;
+	}
+
+	function createReviewCard(
+		review: SellerReview,
+		names: Map<string, string>,
+		items: Map<string, AcademicItem>,
+	): HTMLElement {
+		const card = document.createElement("article");
+		card.className = "seller-review-card";
+
+		const itemId =
+			review.itemId !== undefined && review.itemId !== null
+				? String(review.itemId)
+				: "";
+		const item = itemId ? items.get(itemId) : undefined;
+
+		if (item) {
+			card.append(createReviewProduct(item, itemId));
+		}
+
+		const head = document.createElement("div");
+		head.className = "seller-review-head";
+
+		const reviewerId =
+			review.reviewerId !== undefined && review.reviewerId !== null
+				? String(review.reviewerId)
+				: "";
+		const name = reviewerId
+			? names.get(reviewerId) ?? "Usuario"
+			: "Usuario";
+
+		const avatar = document.createElement("div");
+		avatar.className = "seller-review-avatar";
+		avatar.setAttribute("aria-hidden", "true");
+		avatar.textContent = name.charAt(0).toUpperCase() || "U";
+
+		const meta = document.createElement("div");
+		meta.className = "seller-review-meta";
+
+		if (reviewerId) {
+			const author = document.createElement("a");
+			author.className = "seller-review-author";
+			author.href = `/seller-profile?id=${encodeURIComponent(reviewerId)}`;
+			author.textContent = name;
+			meta.append(author);
+		} else {
+			const author = document.createElement("span");
+			author.className = "seller-review-author";
+			author.textContent = name;
+			meta.append(author);
+		}
+
+		const date = formatReviewDate(review.createdAt);
+
+		if (date) {
+			const dateElement = document.createElement("span");
+			dateElement.className = "seller-review-date";
+			dateElement.textContent = date;
+			meta.append(dateElement);
+		}
+
+		head.append(avatar, meta);
+
+		const comment = document.createElement("p");
+		comment.className = "seller-review-comment";
+		comment.textContent = review.comment?.trim() || "Sin comentario.";
+
+		card.append(head, createStars(Number(review.rating)), comment);
+
+		return card;
+	}
+
+	function createReviewProduct(item: AcademicItem, itemId: string): HTMLElement {
+		const row = document.createElement("div");
+		row.className = "seller-review-product";
+
+		const imageBox = document.createElement("div");
+		imageBox.className = "seller-review-product-image";
+
+		const mainImage = [...(item.images ?? [])].sort(
+			(first, second) =>
+				(first.position ?? 0) - (second.position ?? 0),
+		)[0];
+		const imageUrl = mainImage ? getImageUrl(mainImage.imageUrl) : "";
+
+		if (imageUrl) {
+			const image = document.createElement("img");
+			image.src = imageUrl;
+			image.alt = "";
+			image.loading = "lazy";
+			imageBox.append(image);
+		} else {
+			imageBox.classList.add("is-empty");
+		}
+
+		const info = document.createElement("div");
+		info.className = "seller-review-product-info";
+
+		const label = document.createElement("span");
+		label.className = "seller-review-product-label";
+		label.textContent = "Producto";
+
+		const title = document.createElement("a");
+		title.className = "seller-review-product-title";
+		title.href = `/academicItem?id=${encodeURIComponent(itemId)}`;
+		title.textContent = item.title?.trim() || `Producto #${itemId}`;
+
+		info.append(label, title);
+
+		const price = formatProductPrice(item);
+
+		if (price) {
+			const priceElement = document.createElement("span");
+			priceElement.className = "seller-review-product-price";
+			priceElement.textContent = price;
+			info.append(priceElement);
+		}
+
+		row.append(imageBox, info);
+
+		return row;
+	}
+
+	function getElement<T extends HTMLElement>(selector: string): T {
+		const element = document.querySelector<T>(selector);
+
+		if (!element) {
+			throw new Error(`No se encontró el elemento requerido: ${selector}`);
+		}
+
+		return element;
+	}
+
+	function showError(message: string): void {
+		feedback.textContent = message;
+		feedback.classList.add("seller-feedback-error");
+	}
+</script>
