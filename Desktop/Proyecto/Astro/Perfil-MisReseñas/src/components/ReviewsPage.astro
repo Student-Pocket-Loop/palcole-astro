@@ -1,0 +1,95 @@
+---
+import EmptyState from './EmptyState.astro';
+import ProfileNavbar from './ProfileNavbar.astro';
+import ProfileSidebar from './ProfileSidebar.astro';
+import RatingSummary from './RatingSummary.astro';
+import ReviewCard from './ReviewCard.astro';
+import ReviewTabs from './ReviewTabs.astro';
+import Layout from '../layouts/Layout.astro';
+
+type View = 'all' | 'seller' | 'buyer' | 'sent';
+
+interface Props {
+	view: View;
+}
+
+const { view } = Astro.props;
+const distribution = [5, 4, 3, 2, 1].map((rating) => ({ rating, count: 0 }));
+---
+
+<Layout title="Reseñas | PalCole">
+	<div class="profile-shell" data-reviews-page data-review-mode={view}>
+		<ProfileNavbar />
+		<div class="profile-layout">
+			<ProfileSidebar />
+			<main class="profile-content" id="main-content">
+				<h1>Reseñas</h1>
+				{view === 'sent' && <ReviewTabs active={view} />}
+
+				<div class="reviews-loading" id="reviews-loading" role="status" aria-label="Cargando reseñas">
+					<div class="skeleton-summary" aria-hidden="true">
+						<div class="skeleton-average"></div>
+						<div class="skeleton-bars">
+							<span></span><span></span><span></span><span></span><span></span>
+						</div>
+						<div class="skeleton-extra"></div>
+					</div>
+					<div class="skeleton-review" aria-hidden="true">
+						<div class="skeleton-avatar"></div>
+						<div class="skeleton-lines"><span></span><span></span><span></span></div>
+					</div>
+					<div class="skeleton-review" aria-hidden="true">
+						<div class="skeleton-avatar"></div>
+						<div class="skeleton-lines"><span></span><span></span><span></span></div>
+					</div>
+				</div>
+
+				<section class="reviews-error" id="reviews-error" role="alert" hidden>
+					<p id="reviews-error-message">No se pudieron cargar las reseñas.</p>
+					<button class="button-primary" id="retry-reviews" type="button">Reintentar</button>
+				</section>
+
+				<p class="partial-warning" id="partial-warning" role="status" hidden></p>
+
+				<div id="received-reviews" hidden>
+					<div id="reviews-summary" hidden>
+						<RatingSummary average={0} total={0} distribution={distribution} />
+					</div>
+
+					<div class="reviews-filters">
+						<ReviewTabs active={view} />
+						<div class="reviews-toolbar" id="reviews-toolbar" hidden>
+							<p id="reviews-result-count" class="visually-hidden"></p>
+							<label class="sort-control" for="review-sort">
+								<span>Ordenar:</span>
+								<span class="select-wrapper">
+									<select id="review-sort">
+										<option value="newest">Más recientes</option>
+										<option value="oldest">Más antiguas</option>
+										<option value="highest">Mejor puntuación</option>
+										<option value="lowest">Peor puntuación</option>
+									</select>
+									<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+								</span>
+							</label>
+						</div>
+					</div>
+
+					<section class="review-list" id="review-list" aria-label="Listado de reseñas"></section>
+					<EmptyState type="received" />
+				</div>
+
+				<div id="sent-reviews" hidden>
+					<EmptyState type="sent" />
+				</div>
+				<ReviewCard />
+			</main>
+		</div>
+	</div>
+
+	<script>
+		import { setupReviewsPage } from '../scripts/reviews';
+
+		setupReviewsPage();
+	</script>
+</Layout>

@@ -1,0 +1,24 @@
+---
+interface Props {
+	type: 'received' | 'sent';
+}
+
+const { type } = Astro.props;
+---
+
+{type === 'received' ? (
+	<section class="empty-state" id="reviews-empty-received" hidden>
+		<div class="empty-icon" aria-hidden="true">☆</div>
+		<h2 id="empty-title">Todavía no tienes reseñas en esta categoría</h2>
+		<p id="empty-message">Cuando completes una transacción, las reseñas aparecerán aquí.</p>
+	</section>
+) : (
+	<section class="empty-state unavailable-state" id="reviews-empty-sent" hidden>
+		<div class="empty-icon" aria-hidden="true">↗</div>
+		<h2>Reseñas enviadas no disponibles</h2>
+		<p>
+			El backend actual no ofrece una consulta de reseñas por autor. Esta vista se podrá completar
+			cuando exista un endpoint que devuelva las valoraciones escritas por tu cuenta.
+		</p>
+	</section>
+)}

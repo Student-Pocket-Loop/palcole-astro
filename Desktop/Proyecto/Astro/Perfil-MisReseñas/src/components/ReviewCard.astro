@@ -1,0 +1,25 @@
+<template id="review-card-template">
+	<article class="review-card">
+		<div class="review-card-top">
+			<div class="review-author">
+				<div class="review-avatar" data-slot="avatar" aria-hidden="true"></div>
+				<div class="review-author-info">
+					<div class="review-author-heading">
+						<strong data-slot="author"></strong>
+						<span class="verified-badge"><span aria-hidden="true">✓</span> Compra verificada</span>
+					</div>
+					<span class="review-stars" data-slot="stars"></span>
+				</div>
+			</div>
+			<time class="review-date" data-slot="date"></time>
+		</div>
+
+		<p class="review-product">
+			<span aria-hidden="true">◇</span>
+			<a data-slot="product-link"></a>
+		</p>
+		<p class="review-comment" data-slot="comment"></p>
+		<img class="review-product-image" data-slot="product-image" alt="" hidden />
+		<p class="review-detail-warning" data-slot="warning" hidden></p>
+	</article>
+</template>

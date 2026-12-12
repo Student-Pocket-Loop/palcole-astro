@@ -1,0 +1,45 @@
+---
+interface DistributionItem {
+	rating: number;
+	count: number;
+}
+
+interface Props {
+	average: number;
+	total: number;
+	distribution: DistributionItem[];
+}
+
+const { average, total, distribution } = Astro.props;
+const formattedAverage = average.toLocaleString('es-ES', {
+	minimumFractionDigits: 1,
+	maximumFractionDigits: 1,
+});
+---
+
+<section class="rating-summary" aria-label="Resumen de valoraciones">
+	<div class="average-rating">
+		<strong id="average-rating">{formattedAverage}</strong>
+		<span class="average-out-of">/ 5</span>
+		<span class="summary-stars" role="img" aria-label={`${formattedAverage} de 5 estrellas de media`}>★★★★★</span>
+		<span class="rating-total" id="rating-total">{total} valoraciones</span>
+		<p class="rating-empty-label" id="rating-empty-label" hidden>Sin valoraciones todavía</p>
+	</div>
+
+	<div class="rating-distribution" aria-label="Desglose de valoraciones por estrellas">
+		{distribution.map(({ rating, count }) => (
+			<div class="rating-row" data-rating={rating}>
+				<span>{rating} <span aria-hidden="true">★</span></span>
+				<div class="rating-track" aria-hidden="true">
+					<span style={`width: ${total === 0 ? 0 : (count / total) * 100}%`}></span>
+				</div>
+				<span class="rating-count">{count}</span>
+			</div>
+		))}
+	</div>
+
+	<aside class="rating-extra" aria-label="Desglose por categoría">
+		<strong>Desglose por categoría</strong>
+		<p>Este detalle no está disponible en los datos recibidos.</p>
+	</aside>
+</section>
