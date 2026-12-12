@@ -121,6 +121,28 @@ export async function isFavoritePromotion(
     }
 }
 
+export function addFavoritePromotion(
+    userId: number,
+    promotionId: number
+): Promise<FavoritePromotion> {
+
+    return withAccessToken((token) =>
+        request<FavoritePromotion>(
+            `/favorite-promotions/`,
+            {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    userId,
+                    promotionId
+                })
+            }
+        )
+    );
+}
+
 export function getFavoritePromotions(
     userId: number
 ): Promise<Promotion[]> {
