@@ -35,7 +35,8 @@ export function formatPrice(item: AcademicItem): string {
 
 export function createProductCard(
     item: AcademicItem,
-    template: HTMLTemplateElement
+    template: HTMLTemplateElement,
+    purchaseUrl?: string
 ): HTMLElement {
 
     const fragment =
@@ -102,6 +103,9 @@ export function createProductCard(
     const canPurchase =
         item.listingType === "VENTA" &&
         item.saleStatus === "DISPONIBLE";
+
+    purchaseButton.href =
+        canPurchase && purchaseUrl ? purchaseUrl : detailUrl;
 
     purchaseButton.textContent =
         canPurchase ? "Comprar" : "Ver artículo";

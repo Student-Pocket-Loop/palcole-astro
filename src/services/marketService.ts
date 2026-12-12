@@ -7,7 +7,7 @@ import type {
 } from "../types/market";
 
 import { ApiError } from "./authService";
-import { withAccessToken } from "./tokenService";
+import { getSession, withAccessToken } from "./tokenService";
 
 const API_URL = (
     import.meta.env.PUBLIC_API_URL || ""
@@ -87,6 +87,55 @@ export function getAcademicItems(
     return request<PageResponse<AcademicItem>>(
         `/academic-items/?${params.toString()}`
     );
+}
+
+export async function getExploreAcademicItems(
+    filters: MarketFilters
+): Promise<PageResponse<AcademicItem>> {
+
+    const params = new URLSearchParams();
+
+    params.set("page", String(filters.page));
+    params.set("size", String(filters.size));
+    params.set("sort", filters.sort);
+
+    if (filters.minPrice !== undefined) {
+        params.set("minPrice", String(filters.minPrice));
+    }
+
+    if (filters.maxPrice !== undefined) {
+        params.set("maxPrice", String(filters.maxPrice));
+    }
+
+    if (filters.categoryId !== undefined) {
+        params.set("categoryId", String(filters.categoryId));
+    }
+
+    const endpoint =
+        `/academic-items/explore?${params.toString()}`;
+
+    if (!getSession()) {
+        return request<PageResponse<AcademicItem>>(endpoint);
+    }
+
+    try {
+        return await withAccessToken((token) =>
+            request<PageResponse<AcademicItem>>(endpoint, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            })
+        );
+    } catch (error) {
+        if (
+            error instanceof ApiError &&
+            (error.status === 401 || error.status === 403)
+        ) {
+            return request<PageResponse<AcademicItem>>(endpoint);
+        }
+
+        throw error;
+    }
 }
 
 export async function getCategories(): Promise<Category[]> {

@@ -115,28 +115,6 @@ import "../styles/catalog.css";
                     </details>
 
                     <select
-                        id="status-filter"
-                        class="filter-control"
-                        aria-label="Estado de venta"
-                    >
-                        <option value="">
-                            Estado
-                        </option>
-
-                        <option value="DISPONIBLE">
-                            Disponible
-                        </option>
-
-                        <option value="RESERVADO">
-                            Reservado
-                        </option>
-
-                        <option value="ENTREGADO">
-                            Entregado
-                        </option>
-                    </select>
-
-                    <select
                         id="category-filter"
                         class="filter-control"
                         aria-label="Filtrar por categoría"
@@ -254,12 +232,11 @@ import "../styles/catalog.css";
     import type {
         AcademicItem,
         Category,
-        MarketFilters,
-        SaleStatus
+        MarketFilters
     } from "../types/market";
 
     import {
-        getAcademicItems,
+        getExploreAcademicItems,
         getCategories,
         isFavorite,
         addFavorite,
@@ -301,9 +278,6 @@ import "../styles/catalog.css";
 
     const categoryFilter =
         getElement<HTMLSelectElement>("category-filter");
-
-    const statusFilter =
-        getElement<HTMLSelectElement>("status-filter");
 
     const sortFilter =
         getElement<HTMLSelectElement>("sort-filter");
@@ -624,7 +598,7 @@ import "../styles/catalog.css";
         grid.replaceChildren();
 
         try {
-            const response = await getAcademicItems({
+            const response = await getExploreAcademicItems({
                 ...filters
             });
 
@@ -683,15 +657,6 @@ import "../styles/catalog.css";
                 ? Number(categoryFilter.value)
                 : undefined
         );
-    });
-
-    statusFilter.addEventListener("change", () => {
-        filters.saleStatus =
-            statusFilter.value
-                ? statusFilter.value as SaleStatus
-                : undefined;
-
-        applyFilters();
     });
 
     sortFilter.addEventListener("change", () => {
@@ -754,7 +719,6 @@ import "../styles/catalog.css";
     clearFilters.addEventListener("click", () => {
         filters.minPrice = undefined;
         filters.maxPrice = undefined;
-        filters.saleStatus = undefined;
         filters.categoryId = undefined;
         filters.sort = "publishedAt,desc";
 
@@ -764,7 +728,6 @@ import "../styles/catalog.css";
         priceDetails.open = false;
 
         categoryFilter.value = "";
-        statusFilter.value = "";
         sortFilter.value = filters.sort;
 
         updateActiveCategory();
