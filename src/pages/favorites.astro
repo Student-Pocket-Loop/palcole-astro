@@ -1,7 +1,9 @@
 ---
 import MainLayout from "../layouts/MainLayout.astro";
 import ProductCard from "../components/market/ProductCard.astro";
+import PromotionCard from "../components/promotions/PromotionCard.astro";
 import "../styles/catalog.css";
+import "../styles/promotions.css";
 ---
 
 <MainLayout
@@ -143,14 +145,18 @@ import "../styles/catalog.css";
             aria-busy="true"
         ></div>
 
+        <p id="favorites-copy-message" class="copy-message" role="status" hidden></p>
+
         <ProductCard />
+        <PromotionCard />
 
     </section>
 </MainLayout>
 
 <script>
     import type {
-        AcademicItem
+        AcademicItem,
+        Category
     } from "../types/market";
 
     import type {
@@ -166,7 +172,8 @@ import "../styles/catalog.css";
     } from "../services/favoritesService";
 
     import {
-        removeFavorite
+        removeFavorite,
+        getCategories
     } from "../services/marketService";
 
     import { ApiError } from "../services/authService";
@@ -178,6 +185,8 @@ import "../styles/catalog.css";
     import {
         createProductCard
     } from "../utils/productCard";
+
+    import { createPromotionCard, copyPromotionCode } from "../utils/promotionCard";
 
     function getElement<T extends HTMLElement>(
         id: string
@@ -198,6 +207,10 @@ import "../styles/catalog.css";
 
     const template =
         getElement<HTMLTemplateElement>("product-card-template");
+
+    const promotionTemplate =
+        getElement<HTMLTemplateElement>("promotion-card-template");
+    const copyMessage = getElement("favorites-copy-message");
 
     const productsTab =
         getElement<HTMLButtonElement>("products-tab");
@@ -225,6 +238,7 @@ import "../styles/catalog.css";
 
     let products: AcademicItem[] | null = null;
     let promotions: Promotion[] | null = null;
+    let promotionCategories: Category[] = [];
 
     let activeTab: FavoritesTab = "products";
     let activeSort: FavoritesSort = "recent";
@@ -235,11 +249,6 @@ import "../styles/catalog.css";
     let promotionsError = "";
 
     const pendingRemovals = new Set<string>();
-
-    const currencyFormatter = new Intl.NumberFormat("es-ES", {
-        style: "currency",
-        currency: "EUR"
-    });
 
     function showError(message: string) {
         errorMessage.textContent = message;
@@ -421,76 +430,14 @@ import "../styles/catalog.css";
     }
 
     function renderPromotion(promotion: Promotion) {
-        const fragment =
-            template.content.cloneNode(true) as DocumentFragment;
-
-        const card =
-            fragment.querySelector<HTMLElement>(".product-card")!;
-
-        card.classList.add("promotion-card");
-
-        card.querySelector(".product-title")!
-            .textContent = promotion.title;
-
-        card.querySelector(".product-price")!
-            .textContent =
-                promotion.discountPrice === null
-                    ? "Consultar promoción"
-                    : currencyFormatter.format(
-                        promotion.discountPrice
-                    );
-
-        const imageFallback =
-            card.querySelector<HTMLElement>(".image-fallback")!;
-
-        imageFallback.replaceChildren();
-
-        const discount = document.createElement("span");
-
-        discount.className = "promotion-discount";
-
-        discount.textContent =
-            promotion.discountPercentage !== null
-                ? `-${promotion.discountPercentage}%`
-                : "%";
-
-        imageFallback.append(discount);
-
-        const status =
-            card.querySelector<HTMLElement>(".product-status")!;
-
-        const details = [
-            promotion.description
-        ];
-
-        if (promotion.promoCode) {
-            details.push(
-                `Código: ${promotion.promoCode}`
-            );
-        }
-
-        if (promotion.endDate) {
-            details.push(
-                `Hasta: ${promotion.endDate}`
-            );
-        }
-
-        status.textContent = details.filter(Boolean).join(" · ");
-        status.hidden = false;
-
-        const purchaseButton =
-            card.querySelector<HTMLAnchorElement>(
-                ".product-button"
-            )!;
-
-        // La página de promociones todavía no está
-        // integrada en develop.
-        purchaseButton.hidden = true;
+        const card = createPromotionCard(
+            promotion,
+            promotionTemplate,
+            promotionCategories
+        );
 
         const favoriteButton =
-            card.querySelector<HTMLButtonElement>(
-                ".favorite-button"
-            )!;
+            card.querySelector<HTMLButtonElement>(".promotion-favorite")!;
 
         configureRemoveButton(
             favoriteButton,
@@ -504,6 +451,10 @@ import "../styles/catalog.css";
     function renderFavorites() {
         updateTabs();
 
+        const showingPromotions = activeTab === "promotions";
+        grid.classList.toggle("promotion-grid", showingPromotions);
+        grid.classList.toggle("product-grid", !showingPromotions);
+        copyMessage.hidden = true;
         grid.replaceChildren();
 
         loading.hidden = !isLoading;
@@ -615,11 +566,17 @@ import "../styles/catalog.css";
 
             const results = await Promise.allSettled([
                 getFavoriteProducts(userId),
-                getFavoritePromotions(userId)
+                getFavoritePromotions(userId),
+                getCategories()
             ]);
 
             const productsResult = results[0];
             const promotionsResult = results[1];
+            const categoriesResult = results[2];
+
+            if (categoriesResult.status === "fulfilled") {
+                promotionCategories = categoriesResult.value;
+            }
 
             if (productsResult.status === "fulfilled") {
                 products = productsResult.value;
@@ -654,6 +611,28 @@ import "../styles/catalog.css";
             renderFavorites();
         }
     }
+
+    grid.addEventListener("click", async (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest<HTMLButtonElement>("[data-copy-code]");
+        const code = button?.dataset.copyCode;
+        if (!code) return;
+
+        let failed = false;
+        let message = `Código ${code} copiado al portapapeles.`;
+
+        try {
+            await copyPromotionCode(code);
+        } catch {
+            failed = true;
+            message = "No se pudo copiar el código. Puedes copiarlo manualmente.";
+        }
+
+        if (activeTab !== "promotions") return;
+        copyMessage.textContent = message;
+        copyMessage.classList.toggle("message-error", failed);
+        copyMessage.hidden = false;
+    });
 
     productsTab.addEventListener("click", () => {
         activeTab = "products";
@@ -882,18 +861,6 @@ import "../styles/catalog.css";
 
     .retry-button {
         margin-bottom: 25px;
-    }
-
-    /* Tarjetas de promociones */
-
-    .favorites :global(.promotion-card .image-fallback) {
-        background-color: var(--color-peach);
-        color: var(--color-reserved);
-    }
-
-    .favorites :global(.promotion-discount) {
-        font-size: clamp(40px, 6vw, 90px);
-        font-weight: 700;
     }
 
     /* Accesibilidad */
