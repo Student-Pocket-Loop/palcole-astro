@@ -310,7 +310,7 @@ import SellerCard from './SellerCard.astro';
 			if (!conversation || conversation.conversationId == null || conversation.conversationId === '') {
 				throw new Error('El servidor no ha devuelto un identificador de conversación válido.');
 			}
-			window.location.assign(`/buzon?conversationId=${encodeURIComponent(conversation.conversationId)}`);
+			window.location.assign(`/inbox?conversationId=${encodeURIComponent(conversation.conversationId)}`);
 		} catch (error) {
 			showFeedback(error instanceof Error ? error.message : 'No se pudo iniciar la conversación.', true);
 		}
