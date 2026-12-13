@@ -8,9 +8,19 @@
 
         <p id="session-email"></p>
 
-        <button id="logout-button" type="button">
-            Cerrar sesión
-        </button>
+        <div class="session-actions">
+            <a id="my-catalog-link" href="/perfil/catalogo">
+                Mi catálogo
+            </a>
+
+            <a id="my-reviews-link" href="/seller-reviews" hidden>
+                Mis reseñas
+            </a>
+
+            <button id="logout-button" type="button">
+                Cerrar sesión
+            </button>
+        </div>
     </div>
 
     <a id="login-link" href="/auth" hidden>
@@ -39,6 +49,7 @@
     const email = document.getElementById("session-email");
     const loginLink = document.getElementById("login-link");
     const logoutButton = document.getElementById("logout-button");
+    const myReviewsLink = document.getElementById("my-reviews-link");
     const retryButton = document.getElementById("retry-session");
     const clearButton = document.getElementById("clear-session");
 
@@ -73,6 +84,11 @@
 
             username.textContent = `¡Bienvenido, ${user.username}!`;
             email.textContent = user.email;
+
+            if (myReviewsLink instanceof HTMLAnchorElement) {
+                myReviewsLink.href = `/seller-reviews?id=${encodeURIComponent(user.userId)}`;
+                myReviewsLink.hidden = false;
+            }
 
             userPanel.hidden = false;
 
@@ -116,6 +132,14 @@
         font-family: "Poppins", Arial, sans-serif;
         text-align: center;
         border-radius: 20px;
+    }
+
+    .session-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 16px;
     }
 
     button,

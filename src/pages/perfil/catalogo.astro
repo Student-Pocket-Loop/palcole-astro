@@ -1,94 +1,93 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import ProfileNavbar from '../../components/ProfileNavbar.astro';
-import ProfileSidebar from '../../components/ProfileSidebar.astro';
-import '../../styles/catalog.css';
+import MainLayout from "../../layouts/MainLayout.astro";
+import "../../styles/my-catalog.css";
 ---
 
-<Layout title="Tu catálogo | PalCole">
-	<div class="profile-shell catalog-page">
-		<ProfileNavbar />
+<MainLayout
+	title="Tu catálogo | PalCole"
+	active="perfil"
+	background="var(--color-page)"
+>
+	<section class="my-catalog-page" id="catalog-root" aria-busy="true">
+		<a class="catalog-back-link" href="/profile">
+			<img src="/images/flecha-correcta.png" alt="" />
+			<span>Volver a mi perfil</span>
+		</a>
 
-		<div class="profile-layout">
-			<ProfileSidebar activePage="catalogo" />
+		<header class="catalog-profile-banner">
+			<div class="catalog-avatar" id="profile-sidebar-avatar" aria-hidden="true">U</div>
+			<div class="catalog-profile-meta">
+				<p class="catalog-profile-name" id="profile-display-name">Cargando perfil...</p>
+				<p class="catalog-member-since" id="profile-member-since" hidden></p>
+			</div>
+		</header>
 
-			<main class="profile-content catalog-content" id="catalog-root" aria-busy="true">
-				<div class="catalog-heading">
-					<h1>Tu catálogo</h1>
-					<a class="catalog-publish-button" href="/vender">+ Vender producto</a>
-				</div>
-
-				<div class="catalog-filters-skeleton" id="catalog-filters-skeleton" aria-hidden="true">
-					<span class="skeleton-chip"></span>
-					<span class="skeleton-chip"></span>
-					<span class="skeleton-chip"></span>
-					<span class="skeleton-chip short"></span>
-				</div>
-
-				<nav class="catalog-filters" id="catalog-filters" aria-label="Filtrar productos" hidden>
-					<button class="catalog-filter is-selected" type="button" data-filter="DISPONIBLE" aria-pressed="true">
-						En venta (<span id="available-count">0</span>)
-					</button>
-					<button class="catalog-filter" type="button" data-filter="ENTREGADO" aria-pressed="false">
-						Vendidos (<span id="sold-count">0</span>)
-					</button>
-					<button class="catalog-filter" type="button" data-filter="RESERVADO" aria-pressed="false">
-						Reservados (<span id="reserved-count">0</span>)
-					</button>
-					<a class="catalog-filter" href="/perfil/resenas">Valoraciones</a>
-				</nav>
-
-				<p class="catalog-feedback" id="catalog-feedback" role="status" aria-live="polite" hidden></p>
-
-				<section class="catalog-grid" id="product-grid" aria-label="Productos publicados">
-					<div class="product-card skeleton-card" aria-hidden="true">
-						<div class="skeleton-media"></div>
-						<div class="skeleton-body">
-							<div class="skeleton-copy"></div>
-							<div class="skeleton-copy short"></div>
-							<div class="skeleton-action"></div>
-						</div>
-					</div>
-					<div class="product-card skeleton-card" aria-hidden="true">
-						<div class="skeleton-media"></div>
-						<div class="skeleton-body">
-							<div class="skeleton-copy"></div>
-							<div class="skeleton-copy short"></div>
-							<div class="skeleton-action"></div>
-						</div>
-					</div>
-					<div class="product-card skeleton-card" aria-hidden="true">
-						<div class="skeleton-media"></div>
-						<div class="skeleton-body">
-							<div class="skeleton-copy"></div>
-							<div class="skeleton-copy short"></div>
-							<div class="skeleton-action"></div>
-						</div>
-					</div>
-					<div class="product-card skeleton-card" aria-hidden="true">
-						<div class="skeleton-media"></div>
-						<div class="skeleton-body">
-							<div class="skeleton-copy"></div>
-							<div class="skeleton-copy short"></div>
-							<div class="skeleton-action"></div>
-						</div>
-					</div>
-				</section>
-
-				<section class="catalog-empty" id="catalog-empty" hidden>
-					<h2 id="empty-title">Todavía no tienes productos publicados</h2>
-					<p id="empty-copy">Publica tu primer producto para que aparezca en tu catálogo.</p>
-					<a class="catalog-publish-button" id="empty-publish-link" href="/vender">Publicar mi primer producto</a>
-					<button class="catalog-secondary-button" id="show-reserved-button" type="button" hidden>Ver productos reservados</button>
-				</section>
-
-				<section class="catalog-error" id="catalog-error" role="alert" hidden>
-					<p id="catalog-error-message"></p>
-					<button class="catalog-secondary-button" id="retry-catalog" type="button">Volver a intentar</button>
-				</section>
-			</main>
+		<div class="catalog-heading">
+			<h1>Tu catálogo</h1>
+			<a class="catalog-publish-button" href="/sell">+ Vender producto</a>
 		</div>
-	</div>
+
+		<div class="catalog-filters-skeleton" id="catalog-filters-skeleton" aria-hidden="true">
+			<span class="skeleton-chip"></span>
+			<span class="skeleton-chip"></span>
+			<span class="skeleton-chip"></span>
+			<span class="skeleton-chip short"></span>
+		</div>
+
+		<nav class="catalog-filters" id="catalog-filters" aria-label="Filtrar productos" hidden>
+			<button class="catalog-filter is-selected" type="button" data-filter="DISPONIBLE" aria-pressed="true">
+				En venta (<span id="available-count">0</span>)
+			</button>
+			<button class="catalog-filter" type="button" data-filter="ENTREGADO" aria-pressed="false">
+				Vendidos (<span id="sold-count">0</span>)
+			</button>
+			<button class="catalog-filter" type="button" data-filter="RESERVADO" aria-pressed="false">
+				Reservados (<span id="reserved-count">0</span>)
+			</button>
+			<a class="catalog-filter" id="reviews-link" href="/seller-reviews" hidden>Valoraciones</a>
+		</nav>
+
+		<p class="catalog-feedback" id="catalog-feedback" role="status" aria-live="polite" hidden></p>
+
+		<section class="catalog-grid" id="product-grid" aria-label="Productos publicados">
+			<div class="product-card skeleton-card" aria-hidden="true">
+				<div class="skeleton-media"></div>
+				<div class="skeleton-body">
+					<div class="skeleton-copy"></div>
+					<div class="skeleton-copy short"></div>
+					<div class="skeleton-action"></div>
+				</div>
+			</div>
+			<div class="product-card skeleton-card" aria-hidden="true">
+				<div class="skeleton-media"></div>
+				<div class="skeleton-body">
+					<div class="skeleton-copy"></div>
+					<div class="skeleton-copy short"></div>
+					<div class="skeleton-action"></div>
+				</div>
+			</div>
+			<div class="product-card skeleton-card" aria-hidden="true">
+				<div class="skeleton-media"></div>
+				<div class="skeleton-body">
+					<div class="skeleton-copy"></div>
+					<div class="skeleton-copy short"></div>
+					<div class="skeleton-action"></div>
+				</div>
+			</div>
+		</section>
+
+		<section class="catalog-empty" id="catalog-empty" hidden>
+			<h2 id="empty-title">Todavía no tienes productos publicados</h2>
+			<p id="empty-copy">Publica tu primer producto para que aparezca en tu catálogo.</p>
+			<a class="catalog-publish-button" id="empty-publish-link" href="/sell">Publicar mi primer producto</a>
+			<button class="catalog-secondary-button" id="show-reserved-button" type="button" hidden>Ver productos reservados</button>
+		</section>
+
+		<section class="catalog-error" id="catalog-error" role="alert" hidden>
+			<p id="catalog-error-message"></p>
+			<button class="catalog-secondary-button" id="retry-catalog" type="button">Volver a intentar</button>
+		</section>
+	</section>
 
 	<dialog class="catalog-dialog" id="edit-dialog" aria-labelledby="edit-dialog-title">
 		<form id="edit-form">
@@ -105,14 +104,23 @@ import '../../styles/catalog.css';
 				</label>
 				<label>
 					Precio (€)
-					<input id="edit-price" name="price" type="number" min="0" step="0.01" required />
+					<input id="edit-price" name="price" type="number" min="0" max="999999.99" step="0.01" required />
 				</label>
 				<label>
-					Estado del producto
+					Estado de conservación
+					<select id="edit-condition" name="itemCondition" required>
+						<option value="NUEVO">Nuevo</option>
+						<option value="COMO_NUEVO">Como nuevo</option>
+						<option value="USADO">Usado</option>
+						<option value="DETERIORADO">Deteriorado</option>
+					</select>
+				</label>
+				<label>
+					Disponibilidad
 					<input id="edit-status-display" type="text" disabled />
 				</label>
 				<p class="dialog-note">
-					El estado no se edita directamente desde este formulario (no existe selector de estado ni opción pausado en el backend).
+					El estado de disponibilidad solo cambia mediante reservas o confirmación de entrega.
 				</p>
 			</fieldset>
 			<div class="dialog-actions">
@@ -135,7 +143,7 @@ import '../../styles/catalog.css';
 	</dialog>
 
 	<script>
-		import { setupCatalogPage } from '../../scripts/catalog';
+		import { setupCatalogPage } from "../../scripts/catalog";
 		setupCatalogPage();
 	</script>
-</Layout>
+</MainLayout>
