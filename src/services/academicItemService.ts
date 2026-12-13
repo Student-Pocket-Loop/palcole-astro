@@ -122,6 +122,18 @@ export function fetchSellerReviews(studentId: number | string): Promise<SellerRe
 	return request<SellerReview[]>(`reviews/users/${encodeURIComponent(studentId)}`);
 }
 
+export function createSellerReview(
+	transactionId: number | string,
+	rating: number,
+	comment: string,
+): Promise<SellerReview> {
+	return request<SellerReview>('reviews/', {
+		method: 'POST',
+		auth: true,
+		body: JSON.stringify({ transactionId: Number(transactionId), rating, comment }),
+	});
+}
+
 export async function isAcademicItemFavorite(
 	userId: number | string,
 	itemId: number | string,
@@ -159,6 +171,17 @@ export function createConversation(itemId: number | string, buyerId: number | st
 		auth: true,
 		body: JSON.stringify({ itemId, buyerId }),
 	});
+}
+
+export function fetchMyMarketplaceTransactions(): Promise<MarketplaceTransaction[]> {
+	return request<MarketplaceTransaction[]>('marketplace-transactions/mine', { auth: true });
+}
+
+export function completeMarketplaceTransaction(transactionId: number | string): Promise<MarketplaceTransaction> {
+	return request<MarketplaceTransaction>(
+		`marketplace-transactions/${encodeURIComponent(transactionId)}/complete`,
+		{ method: 'POST', auth: true },
+	);
 }
 
 export function reserveAcademicItem(itemId: number | string): Promise<MarketplaceTransaction> {
