@@ -3,7 +3,7 @@ import ProfileSidebar from "./ProfileSidebar.astro";
 ---
 
 <div class="profile-sales-layout" data-sales-page>
-    <ProfileSidebar active="ventas" />
+    <ProfileSidebar activeSection="ventas" />
 
     <section class="profile-sales-content" aria-labelledby="sales-page-title">
         <h1 id="sales-page-title">Ventas</h1>
@@ -380,57 +380,76 @@ import ProfileSidebar from "./ProfileSidebar.astro";
         }
     }
 
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    function createSvgStar(filled: boolean): SVGSVGElement {
+        const svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("class", "profile-sidebar-star");
+        svg.setAttribute("width", "14");
+        svg.setAttribute("height", "14");
+        svg.setAttribute("fill", filled ? "currentColor" : "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "1.8");
+        svg.setAttribute("aria-hidden", "true");
+
+        const polygon = document.createElementNS(SVG_NS, "polygon");
+        polygon.setAttribute(
+            "points",
+            "12 2.5 15.09 8.76 22 9.77 17 14.64 18.18 21.52 12 18.27 5.82 21.52 7 14.64 2 9.77 8.91 8.76 12 2.5",
+        );
+        svg.append(polygon);
+        return svg;
+    }
+
     function renderProfile(user: User, reviews: SaleReviewSummary[]): void {
-        const avatar = document.querySelector<HTMLElement>("#profile-sidebar-avatar");
-        const displayName = document.querySelector<HTMLElement>("#profile-display-name");
-        const rating = document.querySelector<HTMLElement>("#profile-sidebar-rating");
-        const memberSince = document.querySelector<HTMLElement>("#profile-member-since");
-        const reviewsLink = document.querySelector<HTMLAnchorElement>("#profile-reviews-link");
+        const avatarEl = document.querySelector<HTMLElement>("#profileSidebarAvatar");
+        const nameEl = document.querySelector<HTMLElement>("#profileSidebarName");
+        const starsEl = document.querySelector<HTMLElement>("#profileSidebarStars");
+        const countEl = document.querySelector<HTMLElement>("#profileSidebarRatingCount");
+        const sinceEl = document.querySelector<HTMLElement>("#profileSidebarSince");
 
-        if (reviewsLink) {
-            reviewsLink.href = `/seller-reviews?id=${encodeURIComponent(String(user.userId))}`;
+        const displayName = user.username?.trim() || "Usuario";
+
+        if (avatarEl) {
+            avatarEl.textContent = Array.from(displayName)[0]?.toLocaleUpperCase("es-ES") || "U";
         }
 
-        const username = user.username?.trim() ?? "";
-        if (username && avatar && displayName) {
-            avatar.textContent = Array.from(username)[0]?.toLocaleUpperCase("es-ES") ?? "";
-            avatar.classList.remove("profile-skeleton");
-            displayName.textContent = username;
-            displayName.classList.remove("profile-skeleton", "profile-name-skeleton");
-            displayName.removeAttribute("aria-label");
+        if (nameEl) {
+            nameEl.textContent = displayName;
         }
 
-        if (rating) {
-            if (reviews.length > 0) {
-                const average =
-                    reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
-                const rounded = Math.round(average);
-                rating.replaceChildren();
+        const average =
+            reviews.length > 0
+                ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+                : null;
+        const rounded = average === null ? 0 : Math.round(average);
 
-                const starsSpan = document.createElement("span");
-                starsSpan.className = "sidebar-stars";
-                starsSpan.setAttribute("aria-hidden", "true");
-                starsSpan.textContent = "★".repeat(rounded) + "☆".repeat(5 - rounded);
-
-                const countSpan = document.createElement("span");
-                countSpan.className = "sidebar-rating-count";
-                countSpan.textContent = ` (${reviews.length})`;
-
-                rating.append(starsSpan, countSpan);
-                rating.setAttribute(
-                    "aria-label",
-                    `Valoración media: ${average.toFixed(1).replace(".", ",")} de 5 estrellas basada en ${reviews.length} ${reviews.length === 1 ? "reseña" : "reseñas"}`,
-                );
-                rating.hidden = false;
-            } else {
-                rating.hidden = true;
+        if (starsEl) {
+            starsEl.replaceChildren();
+            for (let i = 0; i < 5; i += 1) {
+                starsEl.append(createSvgStar(i < rounded));
             }
+            starsEl.setAttribute(
+                "aria-label",
+                average === null
+                    ? "Sin valoraciones"
+                    : `${average.toFixed(1)} de 5 estrellas`,
+            );
+        }
+
+        if (countEl) {
+            countEl.textContent = `(${reviews.length})`;
         }
 
         const year = user.createDate?.slice(0, 4);
-        if (year && /^\d{4}$/.test(year) && memberSince) {
-            memberSince.textContent = `Miembro desde ${year}`;
-            memberSince.hidden = false;
+        if (sinceEl) {
+            if (year && /^\d{4}$/.test(year)) {
+                sinceEl.textContent = `Miembro desde ${year}`;
+                sinceEl.hidden = false;
+            } else {
+                sinceEl.hidden = true;
+            }
         }
     }
 
