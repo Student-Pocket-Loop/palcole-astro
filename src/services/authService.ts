@@ -6,7 +6,10 @@ import type {
     ApiErrorResponse
 } from "../types/auth";
 
-const AUTH_API_URL = import.meta.env.PUBLIC_AUTH_API_URL;
+const AUTH_API_URL = (
+    import.meta.env.PUBLIC_AUTH_API_URL ||
+    "http://localhost:8080/api/v1/auth"
+).trim().replace(/\/+$/, "");
 
 export class ApiError extends Error {
     constructor(
