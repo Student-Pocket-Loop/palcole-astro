@@ -3,6 +3,7 @@ import DeliveryNote from './DeliveryNote.astro';
 import ItemDescription from './ItemDescription.astro';
 import ItemGallery from './ItemGallery.astro';
 import PurchaseCard from './PurchaseCard.astro';
+import PurchaseDialog from './PurchaseDialog.astro';
 import SellerCard from './SellerCard.astro';
 ---
 
@@ -24,10 +25,14 @@ import SellerCard from './SellerCard.astro';
 		</div>
 	</div>
 </main>
+<PurchaseDialog />
 
 <script>
 	import type { AcademicItem, CurrentUser, SellerReview } from '../../types/academicItem';
+	import { ApiError } from '../../services/authService';
+	import { saveMeetingDraft } from '../../services/messageService';
 	import {
+		AcademicItemApiError,
 		addAcademicItemFavorite,
 		API_BASE_URL,
 		createConversation,
@@ -44,6 +49,15 @@ import SellerCard from './SellerCard.astro';
 
 	const feedback = getElement<HTMLParagraphElement>('#feedback');
 	const productContent = getElement<HTMLDivElement>('#productContent');
+	const purchaseButton = getElement<HTMLButtonElement>('#purchaseButton');
+	const purchaseDialog = getElement<HTMLDialogElement>('#purchaseDialog');
+	const purchaseForm = getElement<HTMLFormElement>('#purchaseForm');
+	const editMeeting = getElement<HTMLButtonElement>('#editMeeting');
+	const meetingLocation = getElement<HTMLInputElement>('#meetingLocation');
+	const meetingDate = getElement<HTMLInputElement>('#meetingDate');
+	const closePurchase = getElement<HTMLButtonElement>('#closePurchase');
+	const cancelPurchase = getElement<HTMLButtonElement>('#cancelPurchase');
+	const confirmPurchase = getElement<HTMLButtonElement>('#confirmPurchase');
 	const conditionLabels: Record<string, string> = {
 		NUEVO: 'Nuevo',
 		COMO_NUEVO: 'Como nuevo',
@@ -65,6 +79,10 @@ import SellerCard from './SellerCard.astro';
 	let currentFavorite = false;
 	let favoriteKnown = false;
 	let busy = false;
+	let checkingBuyer = false;
+	let sellerName = '';
+	let sellerCenter = '';
+	let meetingDraft = '';
 
 	function getElement<T extends HTMLElement>(selector: string): T {
 		const element = document.querySelector<T>(selector);
@@ -127,6 +145,16 @@ import SellerCard from './SellerCard.astro';
 			const text = button.querySelector<HTMLSpanElement>('span');
 			if (text) text.textContent = label;
 		}
+	}
+
+	function updatePurchaseButton(data: AcademicItem): void {
+		const status = normalize(data.saleStatus);
+		const canPurchase = normalize(data.listingType) === 'VENTA' && status === 'DISPONIBLE';
+		purchaseButton.disabled = !canPurchase;
+		purchaseButton.classList.toggle('reserved-button', status === 'RESERVADO');
+		purchaseButton.textContent = canPurchase ? 'Comprar'
+			: status === 'DISPONIBLE' ? 'No disponible para compra'
+			: statusLabels[status] || 'No disponible';
 	}
 
 	function renderItem(data: AcademicItem): void {
@@ -192,16 +220,7 @@ import SellerCard from './SellerCard.astro';
 			getElement<HTMLParagraphElement>('#imageFallback').hidden = false;
 		}
 
-		const canPurchase = normalize(data.listingType) === 'VENTA'
-			&& normalize(data.saleStatus) === 'DISPONIBLE';
-		const purchaseButton = getElement<HTMLButtonElement>('#purchaseButton');
-		purchaseButton.disabled = !canPurchase;
-		purchaseButton.classList.toggle('reserved-button', normalize(data.saleStatus) === 'RESERVADO');
-		if (!canPurchase) {
-			purchaseButton.textContent = normalize(data.saleStatus) === 'DISPONIBLE'
-				? 'No disponible para compra'
-				: statusLabels[normalize(data.saleStatus)] || 'No disponible';
-		}
+		updatePurchaseButton(data);
 
 		getElement<HTMLAnchorElement>('#profileLink').href = `/seller-profile?id=${encodeURIComponent(data.studentId)}`;
 		productContent.hidden = false;
@@ -225,7 +244,9 @@ import SellerCard from './SellerCard.astro';
 		if ('value' in sellerResult) {
 			const seller = sellerResult.value;
 			const name = seller.username || 'Vendedor';
-			const center = seller.educationalCenter || 'Centro educativo no disponible';
+			sellerName = name;
+			sellerCenter = seller.educationalCenter || '';
+			const center = sellerCenter || 'Centro educativo no disponible';
 			setText('#sellerName', name);
 			setText('#sellerCenter', center);
 			setText('#deliveryText', `Queda en persona dentro de ${center}. Sin envíos ni comisiones.`);
@@ -310,28 +331,153 @@ import SellerCard from './SellerCard.astro';
 			if (!conversation || conversation.conversationId == null || conversation.conversationId === '') {
 				throw new Error('El servidor no ha devuelto un identificador de conversación válido.');
 			}
+			if (meetingDraft) saveMeetingDraft(user.userId, conversation.conversationId, meetingDraft);
 			window.location.assign(`/inbox?conversationId=${encodeURIComponent(conversation.conversationId)}`);
 		} catch (error) {
 			showFeedback(error instanceof Error ? error.message : 'No se pudo iniciar la conversación.', true);
 		}
 	}
 
-	async function reserveItem(): Promise<void> {
+	function showPurchaseError(selector: string, message = ''): void {
+		const error = getElement<HTMLParagraphElement>(selector);
+		error.textContent = message;
+		error.hidden = !message;
+	}
+
+	function meetingDayLabel(): string {
+		const date = meetingDate.valueAsDate;
+		return date ? new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'UTC' }).format(date) : '';
+	}
+
+	function updateMeetingSummary(): void {
+		setText('#meetingPlace', meetingLocation.value.trim() || 'Lugar por acordar');
+		setText('#meetingDay', meetingDayLabel() || 'Día por acordar');
+	}
+
+	function setMeetingEditing(editing: boolean): void {
+		getElement('#meetingFields').hidden = !editing;
+		getElement('#meetingSummary').hidden = editing;
+		editMeeting.setAttribute('aria-expanded', String(editing));
+		getElement('#editMeetingLabel').textContent = editing ? 'Guardar' : 'Editar';
+	}
+
+	async function openPurchaseDialog(): Promise<void> {
+		if (checkingBuyer || purchaseButton.disabled || purchaseDialog.open) return;
+		if (!hasAccessToken()) {
+			window.location.assign('/auth');
+			return;
+		}
+
+		checkingBuyer = true;
 		try {
-			const user = await getCurrentUser();
+			const buyer = await fetchCurrentUser();
 			const currentItem = requireItem();
-			if (Number(user.userId) === Number(currentItem.studentId)) {
-				throw new Error('No puedes comprar tu propio artículo.');
+			if (Number(buyer.userId) === Number(currentItem.studentId)) {
+				showFeedback('No puedes comprar tu propio artículo.', true);
+				return;
 			}
-			const transaction = await reserveAcademicItem(currentItem.itemId);
-			if (!transaction || transaction.transactionId == null || transaction.transactionId === '') {
-				throw new Error('El servidor no ha devuelto un identificador de compra válido.');
-			}
-			window.location.assign(`/compra/confirmar?transactionId=${encodeURIComponent(transaction.transactionId)}`);
+
+			purchaseForm.reset();
+			setMeetingEditing(false);
+			showPurchaseError('#purchaseError');
+			showPurchaseError('#paymentError');
+			const image = getElement<HTMLImageElement>('#productImage');
+			const purchaseImage = getElement<HTMLImageElement>('#purchaseImage');
+			purchaseImage.hidden = image.hidden;
+			if (!image.hidden) purchaseImage.src = image.src;
+			setText('#purchaseItemTitle', currentItem.title || 'Artículo sin título');
+			setText('#purchaseSeller', sellerName ? `Vendedor: ${sellerName}` : '');
+			const price = formatPrice(currentItem.price, currentItem.listingType);
+			setText('#purchaseProductPrice', price);
+			setText('#purchasePrice', price);
+
+			meetingLocation.value = sellerCenter;
+			const today = new Date();
+			meetingDate.min = new Date(today.getTime() - today.getTimezoneOffset() * 60_000)
+				.toISOString().slice(0, 10);
+			updateMeetingSummary();
+
+			purchaseDialog.showModal();
 		} catch (error) {
-			showFeedback(error instanceof Error ? error.message : 'No se pudo reservar el artículo.', true);
+			if (!hasAccessToken() || (error instanceof ApiError && error.status === 401)) {
+				window.location.assign('/auth');
+				return;
+			}
+			showFeedback(error instanceof Error ? error.message : 'No se pudo abrir la compra.', true);
+		} finally {
+			checkingBuyer = false;
 		}
 	}
+
+	async function reserveItem(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		if (confirmPurchase.disabled || !purchaseDialog.open) return;
+		if (!getElement<HTMLInputElement>('#cashPayment').checked) return;
+
+		confirmPurchase.disabled = cancelPurchase.disabled = closePurchase.disabled = true;
+		confirmPurchase.textContent = 'Confirmando…';
+		showPurchaseError('#purchaseError');
+		try {
+			const currentItem = requireItem();
+			const place = meetingLocation.value.trim();
+			const day = meetingDayLabel();
+			const transaction = await reserveAcademicItem(currentItem.itemId);
+			if (!transaction || transaction.transactionId == null || transaction.transactionId === '') {
+				throw new Error('El servidor no ha devuelto un identificador de reserva válido.');
+			}
+
+			const proposal = [place && `Lugar: ${place}`, day && `Día: ${day}`].filter(Boolean).join(". ");
+			meetingDraft = proposal ? `Hola, te propongo esta quedada para recoger el artículo. ${proposal}. ¿Te viene bien?` : '';
+
+			currentItem.saleStatus = 'RESERVADO';
+			updatePurchaseButton(currentItem);
+			purchaseDialog.close();
+			showFeedback(meetingDraft
+				? 'Artículo reservado. Abre el chat con el vendedor para revisar y enviar tu propuesta de quedada.'
+				: 'Artículo reservado. Contacta con el vendedor para acordar la entrega y pagar en mano.');
+		} catch (error) {
+			if (!hasAccessToken() || (error instanceof ApiError && error.status === 401)) {
+				window.location.assign('/auth');
+				return;
+			}
+			const message = error instanceof AcademicItemApiError && error.status === 409
+				? 'El artículo ya no está disponible para reservar.'
+				: error instanceof Error ? error.message : 'No se pudo reservar el artículo.';
+			showPurchaseError('#purchaseError', message);
+		} finally {
+			confirmPurchase.disabled = cancelPurchase.disabled = closePurchase.disabled = false;
+			confirmPurchase.textContent = 'Confirmar compra';
+		}
+	}
+
+	purchaseButton.addEventListener('click', openPurchaseDialog);
+	purchaseForm.addEventListener('submit', reserveItem);
+	closePurchase.addEventListener('click', () => purchaseDialog.close());
+	cancelPurchase.addEventListener('click', () => purchaseDialog.close());
+	purchaseDialog.addEventListener('cancel', (event) => {
+		if (confirmPurchase.disabled) event.preventDefault();
+	});
+
+	editMeeting.addEventListener('click', () => {
+		const editing = editMeeting.getAttribute('aria-expanded') === 'true';
+		if (editing && !meetingDate.reportValidity()) return;
+		if (editing) updateMeetingSummary();
+		setMeetingEditing(!editing);
+		if (!editing) meetingLocation.focus();
+	});
+
+	getElement('#meetingFields').addEventListener('keydown', (event) => {
+		if (event.key !== 'Enter' || event.isComposing) return;
+		event.preventDefault();
+		editMeeting.click();
+	});
+
+	for (const payment of purchaseForm.querySelectorAll<HTMLButtonElement>('[data-payment]')) {
+		payment.addEventListener('click', () => {
+			showPurchaseError('#paymentError', `${payment.dataset.payment} no está disponible. Usa el pago en mano.`);
+		});
+	}
+	getElement<HTMLInputElement>('#cashPayment').addEventListener('click', () => showPurchaseError('#paymentError'));
 
 	getElement<HTMLAnchorElement>('#backButton').addEventListener('click', (event) => {
 		if (window.history.length > 1) {
@@ -342,7 +488,6 @@ import SellerCard from './SellerCard.astro';
 	getElement<HTMLButtonElement>('#favoriteImageButton').addEventListener('click', toggleFavorite);
 	getElement<HTMLButtonElement>('#favoriteActionButton').addEventListener('click', toggleFavorite);
 	getElement<HTMLButtonElement>('#chatButton').addEventListener('click', startConversation);
-	getElement<HTMLButtonElement>('#purchaseButton').addEventListener('click', reserveItem);
 	getElement<HTMLImageElement>('#productImage').addEventListener('error', () => {
 		getElement<HTMLImageElement>('#productImage').hidden = true;
 		getElement<HTMLDivElement>('#imageThumbnails').hidden = true;
