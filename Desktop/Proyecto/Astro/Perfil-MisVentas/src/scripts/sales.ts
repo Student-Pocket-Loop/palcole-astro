@@ -1,4 +1,12 @@
-import { API_BASE_URL } from "../services/api";
+import {
+    API_BASE_URL,
+    ApiError,
+    LOGIN_ROUTE,
+    apiRequest,
+    authRequest,
+    clearStoredSession,
+    hasStoredSession,
+} from "../services/api";
 
 type SaleStatus = "RESERVADO" | "COMPLETADO" | "CANCELADO";
 type Filter = "ALL" | SaleStatus;
@@ -37,13 +45,15 @@ interface EnrichedSale {
 }
 
 interface Review {
+    reviewId: number | null;
+    transactionId: number | null;
     rating: number;
 }
 
-class ApiError extends Error {
-    constructor(message: string, readonly status?: number) {
-        super(message);
-    }
+interface FilterOption {
+    id: Filter;
+    label: string;
+    slug: string | null;
 }
 
 const statusLabels: Record<SaleStatus, string> = {
@@ -52,12 +62,19 @@ const statusLabels: Record<SaleStatus, string> = {
     CANCELADO: "Cancelado",
 };
 
-const filters: { id: Filter; label: string }[] = [
-    { id: "ALL", label: "Todas" },
-    { id: "RESERVADO", label: "Pendientes" },
-    { id: "COMPLETADO", label: "Entregadas" },
-    { id: "CANCELADO", label: "Canceladas" },
+const filterOptions: FilterOption[] = [
+    { id: "ALL", label: "Todas", slug: null },
+    { id: "RESERVADO", label: "Pendientes", slug: "pendientes" },
+    { id: "COMPLETADO", label: "Entregadas", slug: "entregadas" },
+    { id: "CANCELADO", label: "Canceladas", slug: "canceladas" },
 ];
+
+const slugToFilter = new Map<string, Filter>([
+    ["todas", "ALL"],
+    ["pendientes", "RESERVADO"],
+    ["entregadas", "COMPLETADO"],
+    ["canceladas", "CANCELADO"],
+]);
 
 let redirecting = false;
 
@@ -67,28 +84,61 @@ export function setupSalesPage(): void {
     const errorPanel = requiredElement<HTMLElement>("#sales-error");
     const errorMessage = requiredElement<HTMLElement>("#sales-error-message");
     const retryButton = requiredElement<HTMLButtonElement>("#retry-sales");
+    const actionErrorPanel = requiredElement<HTMLElement>("#sales-action-error");
+    const actionErrorMessage = requiredElement<HTMLElement>("#sales-action-error-message");
+    const reloadAfterActionButton = requiredElement<HTMLButtonElement>("#reload-after-action-error");
+    const announcement = requiredElement<HTMLElement>("#sales-status-announcement");
     const list = requiredElement<HTMLElement>("#sales-list");
     const filterNav = requiredElement<HTMLElement>("#sales-filters");
     const empty = requiredElement<HTMLElement>("#sales-empty");
     const emptyMessage = requiredElement<HTMLElement>("#sales-empty-message");
-    const uploadLink = requiredElement<HTMLAnchorElement>("#sales-empty .upload-link");
-    const storedToken = readAccessToken();
-    let sales: EnrichedSale[] = [];
-    let activeFilter: Filter = "ALL";
+    const emptyCta = requiredElement<HTMLAnchorElement>("#sales-empty-cta");
 
-    if (!storedToken) {
-        window.location.replace("/login");
+    if (!hasStoredSession()) {
+        redirectToLogin();
         return;
     }
-    const token: string = storedToken;
+
+    let currentUser: CurrentUser | null = null;
+    let sales: EnrichedSale[] = [];
+    let activeFilter: Filter = readFilterFromUrl();
+    const failedCompleteIds = new Set<number>();
 
     retryButton.addEventListener("click", () => void load());
+    reloadAfterActionButton.addEventListener("click", () => void load());
+
+    window.addEventListener("popstate", () => {
+        activeFilter = readFilterFromUrl();
+        if (currentUser) {
+            render();
+        }
+    });
+
+    filterNav.addEventListener("keydown", (event) => {
+        const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+        if (!keys.includes(event.key)) return;
+
+        const links = Array.from(filterNav.querySelectorAll<HTMLAnchorElement>(".sales-filter"));
+        if (!links.length) return;
+
+        const currentIndex = links.indexOf(document.activeElement as HTMLAnchorElement);
+        if (currentIndex === -1) return;
+
+        event.preventDefault();
+        let nextIndex = currentIndex;
+        if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % links.length;
+        if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + links.length) % links.length;
+        if (event.key === "Home") nextIndex = 0;
+        if (event.key === "End") nextIndex = links.length - 1;
+
+        links[nextIndex]?.focus();
+    });
 
     list.addEventListener("click", (event) => {
         const target = event.target;
         if (!(target instanceof Element)) return;
         const button = target.closest<HTMLButtonElement>("[data-complete-id]");
-        if (!button) return;
+        if (!button || button.disabled) return;
         void completeSale(button);
     });
 
@@ -98,34 +148,44 @@ export function setupSalesPage(): void {
         loading.hidden = false;
         view.hidden = true;
         errorPanel.hidden = true;
+        actionErrorPanel.hidden = true;
+        failedCompleteIds.clear();
 
         try {
-            const [user, transactions] = await Promise.all([
-                request<unknown>("/auth/me", token),
-                request<unknown>("/marketplace-transactions/mine", token),
+            const [userRaw, transactionsRaw] = await Promise.all([
+                authRequest<unknown>("/me"),
+                apiRequest<unknown>("/marketplace-transactions/mine"),
             ]);
-            const currentUser = parseCurrentUser(user);
-            if (!Array.isArray(transactions)) {
+
+            const parsedUser = parseCurrentUser(userRaw);
+            if (!Array.isArray(transactionsRaw)) {
                 throw new Error("El backend devolvió una lista de ventas no válida.");
             }
 
-            const ownSales = transactions
+            const ownSales = transactionsRaw
                 .map(parseTransaction)
-                .filter((sale) => sale.sellerId === currentUser.userId)
-                .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+                .filter((sale) => sale.sellerId === parsedUser.userId)
+                .sort((left, right) => compareDatesDesc(left.createdAt, right.createdAt));
 
             const [reviews, enrichedSales] = await Promise.all([
-                request<unknown>(`/reviews/users/${currentUser.userId}`, token).then(parseReviews),
-                enrichSales(ownSales, token),
+                fetchUserReviews(parsedUser.userId),
+                enrichSales(ownSales),
             ]);
 
-            renderProfile(currentUser, reviews);
+            currentUser = parsedUser;
+            renderProfile(parsedUser, reviews);
             sales = enrichedSales;
+            activeFilter = readFilterFromUrl();
             render();
+
             loading.hidden = true;
             view.hidden = false;
         } catch (error) {
             loading.hidden = true;
+            if (isAuthFailure(error)) {
+                redirectToLogin();
+                return;
+            }
             if (!redirecting) {
                 errorMessage.textContent = error instanceof Error
                     ? error.message
@@ -138,50 +198,74 @@ export function setupSalesPage(): void {
     async function completeSale(button: HTMLButtonElement): Promise<void> {
         const transactionId = Number(button.dataset.completeId);
         if (!Number.isSafeInteger(transactionId)) {
+            button.disabled = true;
+            button.setAttribute("aria-disabled", "true");
             showActionError("No se pudo identificar la venta que quieres actualizar.");
             return;
         }
 
+        const originalLabel = button.textContent || "Marcar como entregado";
         button.disabled = true;
-        errorPanel.hidden = true;
+        button.setAttribute("aria-disabled", "true");
+        button.setAttribute("aria-busy", "true");
+        button.textContent = "Marcando...";
+        actionErrorPanel.hidden = true;
 
         try {
             const updated = parseTransaction(
-                await request<unknown>(
+                await apiRequest<unknown>(
                     `/marketplace-transactions/${transactionId}/complete`,
-                    token,
                     { method: "POST" },
                 ),
             );
+
             if (updated.status !== "COMPLETADO") {
                 throw new Error("El backend no confirmó la entrega de la venta.");
             }
 
-            sales = sales.map((sale) => sale.transaction.transactionId === transactionId
-                ? { ...sale, transaction: updated }
-                : sale);
+            failedCompleteIds.delete(transactionId);
+            sales = sales.map((sale) =>
+                sale.transaction.transactionId === transactionId
+                    ? { ...sale, transaction: updated }
+                    : sale,
+            );
             render();
+            announcement.textContent = "Venta marcada como entregada correctamente.";
         } catch (error) {
+            if (isAuthFailure(error)) {
+                redirectToLogin();
+                return;
+            }
+
             if (!redirecting) {
-                showActionError(error instanceof Error
-                    ? error.message
-                    : "No se pudo marcar la venta como entregada.");
-                button.disabled = false;
+                failedCompleteIds.add(transactionId);
+                button.removeAttribute("aria-busy");
+                button.textContent = originalLabel;
+                button.disabled = true;
+                button.setAttribute("aria-disabled", "true");
+                showActionError(
+                    error instanceof Error
+                        ? error.message
+                        : "No se pudo marcar la venta como entregada.",
+                );
             }
         }
     }
 
     function render(): void {
+        if (!currentUser) return;
+
         const completed = sales.filter(({ transaction }) => transaction.status === "COMPLETADO");
         const reserved = sales.filter(({ transaction }) => transaction.status === "RESERVADO");
+        const soldItems = sales.filter(({ transaction }) => transaction.status !== "CANCELADO");
         const incomeCents = completed.reduce(
             (sum, { transaction }) => sum + Math.round(transaction.amount * 100),
             0,
         );
 
         requiredElement<HTMLElement>("#total-income").textContent = formatCurrency(incomeCents / 100);
-        requiredElement<HTMLElement>("#completed-count").textContent = String(completed.length);
-        requiredElement<HTMLElement>("#reserved-count").textContent = String(reserved.length);
+        requiredElement<HTMLElement>("#sold-count").textContent = String(soldItems.length);
+        requiredElement<HTMLElement>("#pending-count").textContent = String(reserved.length);
 
         renderFilters();
         list.replaceChildren();
@@ -191,50 +275,93 @@ export function setupSalesPage(): void {
             : sales.filter(({ transaction }) => transaction.status === activeFilter);
 
         for (const sale of visibleSales) {
-            list.append(createSaleCard(sale));
+            list.append(createSaleCard(sale, currentUser.userId, failedCompleteIds.has(sale.transaction.transactionId)));
         }
 
-        empty.hidden = visibleSales.length > 0;
-        list.hidden = visibleSales.length === 0;
+        const isEmpty = visibleSales.length === 0;
+        empty.hidden = !isEmpty;
+        list.hidden = isEmpty;
+
         if (sales.length === 0) {
-            emptyMessage.textContent = "Todavía no tienes ventas.";
-            uploadLink.hidden = false;
-        } else {
+            emptyMessage.textContent = "Aún no has vendido ningún artículo.";
+            emptyCta.textContent = "Publicar un artículo";
+            emptyCta.href = "/sell";
+            emptyCta.hidden = false;
+        } else if (isEmpty) {
             emptyMessage.textContent = "No hay ventas en esta categoría.";
-            uploadLink.hidden = true;
+            emptyCta.hidden = true;
         }
     }
 
     function renderFilters(): void {
         filterNav.replaceChildren();
-        for (const filter of filters) {
+
+        for (const filter of filterOptions) {
             const count = filter.id === "ALL"
                 ? sales.length
                 : sales.filter(({ transaction }) => transaction.status === filter.id).length;
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = `sales-filter${activeFilter === filter.id ? " active" : ""}`;
-            button.textContent = `${filter.label} (${count})`;
-            button.setAttribute("aria-pressed", String(activeFilter === filter.id));
-            button.addEventListener("click", () => {
+
+            const link = document.createElement("a");
+            link.href = buildFilterUrl(filter.slug);
+            link.className = `sales-filter${activeFilter === filter.id ? " active" : ""}`;
+            link.textContent = `${filter.label} (${count})`;
+            if (activeFilter === filter.id) {
+                link.setAttribute("aria-current", "page");
+            }
+            link.addEventListener("click", (event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                    return;
+                }
+                event.preventDefault();
+                if (activeFilter === filter.id) return;
                 activeFilter = filter.id;
+                window.history.pushState({ estado: filter.slug }, "", link.href);
                 render();
+                announcement.textContent = `Mostrando ${filter.label.toLowerCase()}: ${count} ${count === 1 ? "venta" : "ventas"}.`;
             });
-            filterNav.append(button);
+            filterNav.append(link);
         }
     }
 
     function showActionError(message: string): void {
-        errorMessage.textContent = message;
-        errorPanel.hidden = false;
+        actionErrorMessage.textContent = message;
+        actionErrorPanel.hidden = false;
     }
 
     function requiredElement<T extends HTMLElement>(selector: string): T {
         const element = document.querySelector<T>(selector);
-        if (!element) throw new Error(`No se encontró el elemento requerido: ${selector}`);
+        if (!element) {
+            throw new Error(`No se encontró el elemento requerido: ${selector}`);
+        }
         return element;
     }
+}
 
+function readFilterFromUrl(): Filter {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("estado")?.trim().toLowerCase() ?? "";
+    return slugToFilter.get(raw) ?? "ALL";
+}
+
+function buildFilterUrl(slug: string | null): string {
+    const url = new URL(window.location.href);
+    if (slug) {
+        url.searchParams.set("estado", slug);
+    } else {
+        url.searchParams.delete("estado");
+    }
+    const query = url.searchParams.toString();
+    return query ? `${url.pathname}?${query}` : url.pathname;
+}
+
+function isAuthFailure(error: unknown): boolean {
+    return error instanceof ApiError && error.status === 401;
+}
+
+function redirectToLogin(): void {
+    redirecting = true;
+    clearStoredSession();
+    window.location.replace(LOGIN_ROUTE);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -266,7 +393,7 @@ function parseTransaction(value: unknown): Transaction {
     }
     const status = value.status;
     if (status !== "RESERVADO" && status !== "COMPLETADO" && status !== "CANCELADO") {
-        throw new Error("El backend devolvió una transacción no válida.");
+        throw new Error("El backend devolvió un estado de transacción no válido.");
     }
     const amount = Number(value.amount);
     if (!Number.isFinite(amount)) {
@@ -285,113 +412,95 @@ function parseTransaction(value: unknown): Transaction {
     };
 }
 
-async function enrichSales(transactions: Transaction[], token: string): Promise<EnrichedSale[]> {
+async function fetchUserReviews(userId: number): Promise<Review[]> {
+    try {
+        const value = await apiRequest<unknown>(`/reviews/users/${userId}`);
+        if (!Array.isArray(value)) return [];
+        return value
+            .filter(isRecord)
+            .filter((review) => review.deletedAt === null || review.deletedAt === undefined)
+            .map((review) => ({
+                reviewId: Number.isSafeInteger(Number(review.reviewId)) ? Number(review.reviewId) : null,
+                transactionId: Number.isSafeInteger(Number(review.transactionId)) ? Number(review.transactionId) : null,
+                rating: Number(review.rating),
+            }))
+            .filter(({ rating }) => Number.isInteger(rating) && rating >= 1 && rating <= 5);
+    } catch {
+        return [];
+    }
+}
+
+async function enrichSales(transactions: Transaction[]): Promise<EnrichedSale[]> {
     const products = new Map<number, Promise<Product>>();
     const buyers = new Map<number, Promise<Buyer>>();
 
-    return Promise.all(transactions.map(async (transaction) => {
-        let product = products.get(transaction.itemId);
-        if (!product) {
-            product = getProduct(transaction.itemId, token);
-            products.set(transaction.itemId, product);
-        }
-        let buyer = buyers.get(transaction.buyerId);
-        if (!buyer) {
-            buyer = getBuyer(transaction.buyerId, token);
-            buyers.set(transaction.buyerId, buyer);
-        }
-        const [productValue, buyerValue] = await Promise.all([product, buyer]);
-        return { transaction, product: productValue, buyer: buyerValue };
-    }));
+    return Promise.all(
+        transactions.map(async (transaction) => {
+            let productPromise = products.get(transaction.itemId);
+            if (!productPromise) {
+                productPromise = getProduct(transaction.itemId);
+                products.set(transaction.itemId, productPromise);
+            }
+
+            let buyerPromise = buyers.get(transaction.buyerId);
+            if (!buyerPromise) {
+                buyerPromise = getBuyer(transaction.buyerId);
+                buyers.set(transaction.buyerId, buyerPromise);
+            }
+
+            const [product, buyer] = await Promise.all([productPromise, buyerPromise]);
+            return { transaction, product, buyer };
+        }),
+    );
 }
 
-async function getProduct(itemId: number, token: string): Promise<Product> {
-    const [itemValue, imagesValue] = await Promise.all([
-        request<unknown>(`/academic-items/${itemId}`, token),
-        request<unknown>(`/academic-items/${itemId}/images`, token),
-    ]);
-    const title = isRecord(itemValue) && typeof itemValue.title === "string"
-        ? itemValue.title.trim()
-        : null;
-    const images = Array.isArray(imagesValue) ? imagesValue : [];
-    const firstImage = images
+async function getProduct(itemId: number): Promise<Product> {
+    try {
+        const itemValue = await apiRequest<unknown>(`/academic-items/${itemId}`);
+        const title = isRecord(itemValue) && typeof itemValue.title === "string"
+            ? itemValue.title.trim() || null
+            : null;
+
+        let imageUrl = extractFirstImageUrl(isRecord(itemValue) ? itemValue.images : null);
+
+        if (!imageUrl) {
+            try {
+                const imagesValue = await apiRequest<unknown>(`/academic-items/${itemId}/images`);
+                imageUrl = extractFirstImageUrl(imagesValue);
+            } catch {
+                // No fallback images available
+            }
+        }
+
+        return { title, imageUrl };
+    } catch {
+        return { title: null, imageUrl: null };
+    }
+}
+
+function extractFirstImageUrl(imagesValue: unknown): string | null {
+    if (!Array.isArray(imagesValue)) return null;
+    const firstImage = imagesValue
         .filter(isRecord)
         .sort((left, right) => Number(left.position ?? 0) - Number(right.position ?? 0))
         .find((image) => typeof image.imageUrl === "string" && safeImageUrl(image.imageUrl));
-    return {
-        title: title || null,
-        imageUrl: firstImage && typeof firstImage.imageUrl === "string"
-            ? safeImageUrl(firstImage.imageUrl)
-            : null,
-    };
+
+    return firstImage && typeof firstImage.imageUrl === "string"
+        ? safeImageUrl(firstImage.imageUrl)
+        : null;
 }
 
-async function getBuyer(buyerId: number, token: string): Promise<Buyer> {
-    const value = await request<unknown>(`/users/public/${buyerId}`, token);
-    return {
-        username: isRecord(value) && typeof value.username === "string"
-            ? value.username.trim() || null
-            : null,
-    };
-}
-
-async function request<T>(path: string, token: string, options: RequestInit = {}): Promise<T> {
-    let response: Response;
-    const headers = new Headers(options.headers);
-    headers.set("Accept", "application/json");
-    headers.set("Authorization", `Bearer ${token}`);
+async function getBuyer(buyerId: number): Promise<Buyer> {
     try {
-        response = await fetch(`${API_BASE_URL}${path}`, {
-            ...options,
-            headers,
-        });
-    } catch (error) {
-        if (error instanceof ApiError) throw error;
-        throw new ApiError("No se pudo conectar con el backend. Comprueba la conexión e inténtalo de nuevo.");
-    }
-
-    if (response.status === 401 || response.status === 403) {
-        redirectToLogin();
-        throw new ApiError("Tu sesión no está autorizada. Inicia sesión de nuevo.", response.status);
-    }
-    if (!response.ok) {
-        throw new ApiError(`El backend respondió con un error (${response.status}).`, response.status);
-    }
-    try {
-        return await response.json() as T;
+        const value = await apiRequest<unknown>(`/users/public/${buyerId}`);
+        return {
+            username: isRecord(value) && typeof value.username === "string"
+                ? value.username.trim() || null
+                : null,
+        };
     } catch {
-        throw new ApiError("El backend devolvió una respuesta que no es válida.");
+        return { username: null };
     }
-}
-
-function readAccessToken(): string | null {
-    try {
-        const accessToken = localStorage.getItem("access_token");
-        return accessToken?.trim() || null;
-    } catch (error) {
-        console.error("No se pudo leer el token de sesión.", error);
-        return null;
-    }
-}
-
-function redirectToLogin(): void {
-    redirecting = true;
-    try {
-        localStorage.removeItem("access_token");
-    } catch (error) {
-        console.error("No se pudo borrar el token de sesión.", error);
-    }
-    window.location.replace("/login");
-}
-
-function parseReviews(value: unknown): Review[] {
-    if (!Array.isArray(value)) {
-        throw new Error("El backend devolvió una lista de reseñas no válida.");
-    }
-    return value
-        .filter(isRecord)
-        .map((review) => ({ rating: Number(review.rating) }))
-        .filter(({ rating }) => Number.isInteger(rating) && rating >= 1 && rating <= 5);
 }
 
 function renderProfile(user: CurrentUser, reviews: Review[]): void {
@@ -399,6 +508,11 @@ function renderProfile(user: CurrentUser, reviews: Review[]): void {
     const displayName = document.querySelector<HTMLElement>("#profile-display-name");
     const rating = document.querySelector<HTMLElement>("#profile-sidebar-rating");
     const memberSince = document.querySelector<HTMLElement>("#profile-member-since");
+    const reviewsLink = document.querySelector<HTMLAnchorElement>("#profile-reviews-link");
+
+    if (reviewsLink) {
+        reviewsLink.href = `/seller-reviews?id=${encodeURIComponent(String(user.userId))}`;
+    }
 
     if (user.username && avatar && displayName) {
         avatar.textContent = Array.from(user.username)[0]?.toLocaleUpperCase("es-ES") ?? "";
@@ -410,11 +524,30 @@ function renderProfile(user: CurrentUser, reviews: Review[]): void {
         avatar?.closest(".profile-user-summary")?.classList.add("profile-name-unavailable");
     }
 
-    if (reviews.length && rating) {
-        const average = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
-        const stars = "★".repeat(Math.round(average)) + "☆".repeat(5 - Math.round(average));
-        rating.textContent = `${stars} (${reviews.length})`;
-        rating.hidden = false;
+    if (rating) {
+        if (reviews.length > 0) {
+            const average = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
+            const rounded = Math.round(average);
+            rating.replaceChildren();
+
+            const starsSpan = document.createElement("span");
+            starsSpan.className = "sidebar-stars";
+            starsSpan.setAttribute("aria-hidden", "true");
+            starsSpan.textContent = "★".repeat(rounded) + "☆".repeat(5 - rounded);
+
+            const countSpan = document.createElement("span");
+            countSpan.className = "sidebar-rating-count";
+            countSpan.textContent = ` (${reviews.length})`;
+
+            rating.append(starsSpan, countSpan);
+            rating.setAttribute(
+                "aria-label",
+                `Valoración media: ${average.toFixed(1).replace(".", ",")} de 5 estrellas basada en ${reviews.length} ${reviews.length === 1 ? "reseña" : "reseñas"}`,
+            );
+            rating.hidden = false;
+        } else {
+            rating.hidden = true;
+        }
     }
 
     const year = user.createDate?.slice(0, 4);
@@ -424,8 +557,11 @@ function renderProfile(user: CurrentUser, reviews: Review[]): void {
     }
 }
 
-function createSaleCard(sale: EnrichedSale): HTMLElement {
+function createSaleCard(sale: EnrichedSale, currentUserId: number, completeDisabled: boolean): HTMLElement {
     const { transaction, product, buyer } = sale;
+    const itemTitle = product.title || `Artículo #${transaction.itemId}`;
+    const buyerName = buyer.username || `Usuario #${transaction.buyerId}`;
+
     const card = document.createElement("article");
     card.className = `sale-card status-${transaction.status.toLowerCase()}`;
 
@@ -433,31 +569,33 @@ function createSaleCard(sale: EnrichedSale): HTMLElement {
         const image = document.createElement("img");
         image.className = "sale-image";
         image.src = product.imageUrl;
-        image.alt = product.title ?? "";
+        image.alt = itemTitle;
         image.loading = "lazy";
-        image.addEventListener("error", () => image.remove());
+        image.addEventListener("error", () => {
+            image.replaceWith(createImagePlaceholder());
+        });
         card.append(image);
+    } else {
+        card.append(createImagePlaceholder());
     }
 
     const information = document.createElement("div");
     information.className = "sale-information";
-    if (product.title) {
-        const title = document.createElement("h2");
-        title.textContent = product.title;
-        information.append(title);
-    }
-    if (buyer.username) {
-        const buyerLine = document.createElement("p");
-        buyerLine.className = "sale-buyer";
-        buyerLine.textContent = `Comprador: ${buyer.username}`;
-        information.append(buyerLine);
-    }
 
-    const dateLine = document.createElement("p");
-    dateLine.className = "sale-date";
-    const formattedDate = formatDate(transaction.createdAt);
-    if (formattedDate) {
-        dateLine.textContent = `Vendido el ${formattedDate}${transaction.status === "COMPLETADO" ? " · Entregado" : ""}`;
+    const title = document.createElement("h2");
+    title.textContent = itemTitle;
+    information.append(title);
+
+    const buyerLine = document.createElement("p");
+    buyerLine.className = "sale-buyer";
+    buyerLine.textContent = `Comprador: ${buyerName}`;
+    information.append(buyerLine);
+
+    const formattedSaleDate = formatLongSpanishDate(transaction.createdAt);
+    if (formattedSaleDate) {
+        const dateLine = document.createElement("p");
+        dateLine.className = "sale-date";
+        dateLine.textContent = `Vendido el ${formattedSaleDate} · ${formatStatusDetail(transaction)}`;
         information.append(dateLine);
     }
 
@@ -469,6 +607,7 @@ function createSaleCard(sale: EnrichedSale): HTMLElement {
 
     const actions = document.createElement("div");
     actions.className = "sale-actions";
+
     const badge = document.createElement("span");
     badge.className = `status-badge badge-${transaction.status.toLowerCase()}`;
     badge.textContent = statusLabels[transaction.status];
@@ -476,11 +615,13 @@ function createSaleCard(sale: EnrichedSale): HTMLElement {
 
     const buttons = document.createElement("div");
     buttons.className = "sale-buttons";
+
     if (transaction.status === "RESERVADO") {
         const chatLink = document.createElement("a");
         chatLink.className = "sale-button";
-        chatLink.href = `/buzon?buyerId=${encodeURIComponent(String(transaction.buyerId))}`;
+        chatLink.href = `/inbox?itemId=${encodeURIComponent(String(transaction.itemId))}&buyerId=${encodeURIComponent(String(transaction.buyerId))}`;
         chatLink.textContent = "Ver chat";
+        chatLink.setAttribute("aria-label", `Ver chat con ${buyerName} sobre ${itemTitle}`);
         buttons.append(chatLink);
 
         const completeButton = document.createElement("button");
@@ -488,24 +629,42 @@ function createSaleCard(sale: EnrichedSale): HTMLElement {
         completeButton.type = "button";
         completeButton.dataset.completeId = String(transaction.transactionId);
         completeButton.textContent = "Marcar como entregado";
+        completeButton.setAttribute("aria-label", `Marcar ${itemTitle} como entregado`);
+        if (completeDisabled) {
+            completeButton.disabled = true;
+            completeButton.setAttribute("aria-disabled", "true");
+        }
         buttons.append(completeButton);
     } else if (transaction.status === "COMPLETADO") {
-        const detailButton = document.createElement("button");
-        detailButton.className = "sale-button";
-        detailButton.type = "button";
-        detailButton.disabled = true;
-        detailButton.textContent = "Ver detalle";
-        buttons.append(detailButton);
+        const detailLink = document.createElement("a");
+        detailLink.className = "sale-button";
+        detailLink.href = `/academicItem?id=${encodeURIComponent(String(transaction.itemId))}`;
+        detailLink.textContent = "Ver detalle";
+        detailLink.setAttribute("aria-label", `Ver detalle de ${itemTitle}`);
+        buttons.append(detailLink);
 
         const reviewLink = document.createElement("a");
         reviewLink.className = "sale-button";
-        reviewLink.href = "/perfil/resenas";
+        reviewLink.href = `/seller-reviews?id=${encodeURIComponent(String(currentUserId))}`;
         reviewLink.textContent = "Ver valoración";
+        reviewLink.setAttribute("aria-label", `Ver valoración de ${itemTitle}`);
         buttons.append(reviewLink);
     }
-    if (buttons.childElementCount) actions.append(buttons);
+
+    if (buttons.childElementCount > 0) {
+        actions.append(buttons);
+    }
+
     card.append(actions);
     return card;
+}
+
+function createImagePlaceholder(): HTMLElement {
+    const box = document.createElement("div");
+    box.className = "sale-image sale-image-placeholder";
+    box.setAttribute("aria-hidden", "true");
+    box.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5L6 20"/></svg>`;
+    return box;
 }
 
 function safeImageUrl(value: string): string | null {
@@ -524,13 +683,37 @@ function formatCurrency(value: number): string {
     }).format(value);
 }
 
-function formatDate(value: string): string | null {
+function formatStatusDetail(transaction: Transaction): string {
+    if (transaction.status === "COMPLETADO") {
+        const deliveredDate = transaction.completedAt
+            ? formatLongSpanishDate(transaction.completedAt)
+            : null;
+        return deliveredDate ? `Entregado el ${deliveredDate}` : statusLabels.COMPLETADO;
+    }
+    if (transaction.status === "CANCELADO") {
+        const cancelledDate = transaction.cancelledAt
+            ? formatLongSpanishDate(transaction.cancelledAt)
+            : null;
+        return cancelledDate ? `Cancelado el ${cancelledDate}` : statusLabels.CANCELADO;
+    }
+    return statusLabels.RESERVADO;
+}
+
+function formatLongSpanishDate(value: string): string | null {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return null;
     return new Intl.DateTimeFormat("es-ES", {
         day: "numeric",
-        month: "short",
+        month: "long",
         year: "numeric",
     }).format(date);
 }
 
+function compareDatesDesc(left: string, right: string): number {
+    const leftTime = Date.parse(left);
+    const rightTime = Date.parse(right);
+    if (!Number.isNaN(leftTime) && !Number.isNaN(rightTime) && leftTime !== rightTime) {
+        return rightTime - leftTime;
+    }
+    return right.localeCompare(left);
+}

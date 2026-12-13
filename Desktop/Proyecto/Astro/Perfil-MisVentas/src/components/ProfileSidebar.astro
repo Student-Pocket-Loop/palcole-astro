@@ -1,4 +1,4 @@
-<aside class="profile-sidebar">
+<aside class="profile-sidebar" aria-label="Información y menú del perfil">
     <div class="profile-user-summary">
         <div class="profile-user-avatar profile-skeleton" id="profile-sidebar-avatar" aria-hidden="true"></div>
         <div class="profile-user-copy">
@@ -10,24 +10,43 @@
 
     <nav class="profile-menu" aria-label="Navegación del perfil">
         <a href="/perfil/compras">
-            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5h16v15H4zM8 3.5v4M16 3.5v4M4 10h16M8 14h3m-3 3h7" /></svg>
-            Compras
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3.5 11.5 7 8l3.2 2.2L13 8.5l4 3.5-2.5 2.5" />
+                <path d="m7 14 4.5 4.2a1.7 1.7 0 0 0 2.4 0l4.6-4.7a2.2 2.2 0 0 0 0-3.1L16.5 8.5" />
+                <path d="m3.5 11.5 2 2M18.5 10.5l2-2" />
+            </svg>
+            <span>Compras</span>
         </a>
         <a class="active" href="/perfil/ventas" aria-current="page">
-            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3.5 12 8.5-8.5L20.5 12 12 20.5 3.5 12Z" /><path d="m8 12 2.4 2.4 5.7-5.7" /></svg>
-            Ventas
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4.5 4.5h6.6l8.4 8.4a1.8 1.8 0 0 1 0 2.6l-4 4a1.8 1.8 0 0 1-2.6 0l-8.4-8.4V4.5Z" />
+                <circle cx="8.2" cy="8.2" r="1" fill="currentColor" stroke="none" />
+                <path d="M13.8 11.5c-.7-.5-1.6-.4-2 .2-.4.6-.1 1.2.6 1.5l.8.4c.7.3 1 .9.6 1.5-.4.6-1.3.7-2 .2M12.8 10.5v5.5" />
+            </svg>
+            <span>Ventas</span>
         </a>
         <a href="/catalogo">
-            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 8.5 9-8.5 9-8.5-9L12 3Z" /><circle cx="12" cy="12" r="1" /></svg>
-            Tu catálogo
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4.5 4.5h6.6l8.4 8.4a1.8 1.8 0 0 1 0 2.6l-4 4a1.8 1.8 0 0 1-2.6 0l-8.4-8.4V4.5Z" />
+                <circle cx="8.2" cy="8.2" r="1" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Tu catálogo</span>
         </a>
-        <a href="/perfil/resenas">
-            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" /></svg>
-            Reseñas
+        <a id="profile-reviews-link" href="/seller-reviews">
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3.5 11.5 7 8l3.2 2.2L13 8.5l4 3.5-2.5 2.5" />
+                <path d="m7 14 4.5 4.2a1.7 1.7 0 0 0 2.4 0l4.6-4.7a2.2 2.2 0 0 0 0-3.1L16.5 8.5" />
+                <path d="m3.5 11.5 2 2M18.5 10.5l2-2" />
+            </svg>
+            <span>Reseñas</span>
         </a>
         <a href="/perfil/editar">
-            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.7-3.5 3-5.2 7-5.2s6.3 1.7 7 5.2" /></svg>
-            Editar Perfil
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4.5 4.5h6.6l8.4 8.4a1.8 1.8 0 0 1 0 2.6l-4 4a1.8 1.8 0 0 1-2.6 0l-8.4-8.4V4.5Z" />
+                <circle cx="8.2" cy="8.2" r="1" fill="currentColor" stroke="none" />
+                <path d="M13.8 11.5c-.7-.5-1.6-.4-2 .2-.4.6-.1 1.2.6 1.5l.8.4c.7.3 1 .9.6 1.5-.4.6-1.3.7-2 .2M12.8 10.5v5.5" />
+            </svg>
+            <span>Editar Perfil</span>
         </a>
     </nav>
 </aside>
