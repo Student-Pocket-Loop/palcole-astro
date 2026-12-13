@@ -1,0 +1,74 @@
+---
+import MainLayout from '../../layouts/MainLayout.astro';
+import ProfileSidebar from '../../components/ProfileSidebar.astro';
+import '../../styles/profiles.css';
+import '../../styles/my-catalog.css';
+---
+
+<MainLayout
+	title="Tu catálogo | PalCole"
+	active="perfil"
+	background="var(--color-page)"
+>
+	<div class="profile-layout">
+		<ProfileSidebar active="catalogo" />
+
+		<section class="profile-content" aria-labelledby="catalog-title">
+			<header class="catalog-header">
+				<h1 id="catalog-title">Tu catálogo</h1>
+				<a class="catalog-sell-button" href="/sell">+ Vender producto</a>
+			</header>
+
+			<nav class="catalog-filters" aria-label="Filtrar tu catálogo">
+				<button
+					type="button"
+					class="catalog-filter-pill is-active"
+					data-filter="DISPONIBLE"
+					aria-pressed="true"
+				>
+					En venta (<span id="count-available">0</span>)
+				</button>
+				<button
+					type="button"
+					class="catalog-filter-pill"
+					data-filter="ENTREGADO"
+					aria-pressed="false"
+				>
+					Vendidos (<span id="count-sold">0</span>)
+				</button>
+				<button
+					type="button"
+					class="catalog-filter-pill"
+					data-filter="RESERVADO"
+					aria-pressed="false"
+				>
+					Reservados (<span id="count-reserved">0</span>)
+				</button>
+				<a
+					id="catalog-reviews-link"
+					class="catalog-filter-pill"
+					href="/seller-reviews"
+				>
+					Valoraciones (<span id="count-reviews">0</span>)
+				</a>
+			</nav>
+
+			<p id="catalog-status" class="catalog-status" role="status" aria-live="polite">
+				Cargando tu catálogo...
+			</p>
+
+			<div id="catalog-empty" class="catalog-empty" hidden>
+				<h2 id="empty-title">No tienes artículos en venta</h2>
+				<p id="empty-copy">Publica tu primer producto para que aparezca en tu catálogo.</p>
+				<a class="catalog-sell-button" href="/sell">+ Vender producto</a>
+			</div>
+
+			<div id="catalog-grid" class="catalog-grid" hidden></div>
+		</section>
+	</div>
+
+	<script>
+		import { setupCatalogPage } from '../../scripts/catalog';
+		void setupCatalogPage();
+	</script>
+</MainLayout>

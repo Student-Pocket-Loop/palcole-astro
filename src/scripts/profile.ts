@@ -1,4 +1,3 @@
-import { fetchSellerReviews } from '../services/academicItemService';
 import { ApiError, getErrorMessage } from '../services/authService';
 import { clearSession, requireUser } from '../services/tokenService';
 import {
@@ -7,6 +6,7 @@ import {
 	updateOwnProfile,
 } from '../services/userService';
 import type { UserProfileDetails } from '../types/auth';
+import { renderSidebarRating, renderSidebarSummary } from './profileSidebar';
 
 interface LocalProfileExtras {
 	avatarDataUrl: string | null;
@@ -220,11 +220,7 @@ function renderProfile(user: UserProfileDetails, extras: LocalProfileExtras): vo
 	const displayLabel = fullName || user.username.trim();
 	const initial = (displayLabel || user.username.trim()).charAt(0).toLocaleUpperCase() || 'U';
 
-	const displayName = document.getElementById('profile-display-name');
-	if (displayName) {
-		displayName.textContent = displayLabel;
-	}
-
+	renderSidebarSummary(user, displayLabel);
 	renderAvatar(initial, extras.avatarDataUrl);
 
 	const verifiedBadge = document.getElementById('email-verified-badge');
@@ -232,66 +228,9 @@ function renderProfile(user: UserProfileDetails, extras: LocalProfileExtras): vo
 		verifiedBadge.hidden = !(user.isEnabled && user.email);
 	}
 
-	const memberSince = document.getElementById('profile-member-since');
-	const year = user.createDate?.slice(0, 4) ?? '';
-	if (memberSince && /^\d{4}$/.test(year)) {
-		memberSince.textContent = `Miembro desde ${year}`;
-		memberSince.hidden = false;
-	} else if (memberSince) {
-		memberSince.textContent = '';
-		memberSince.hidden = true;
-	}
-
-	const catalogLink = document.getElementById('sidebar-catalog-link');
-	if (catalogLink instanceof HTMLAnchorElement) {
-		catalogLink.href = `/seller-profile?id=${encodeURIComponent(user.userId)}`;
-	}
-
-	const reviewsLink = document.getElementById('sidebar-reviews-link');
-	if (reviewsLink instanceof HTMLAnchorElement) {
-		reviewsLink.href = `/seller-reviews?id=${encodeURIComponent(user.userId)}`;
-	}
-
 	const bio = document.getElementById('bio');
 	if (bio instanceof HTMLTextAreaElement) {
 		updateBioCounter(bio);
-	}
-}
-
-async function renderRatingSummary(userId: number): Promise<void> {
-	const ratingElement = document.getElementById('profile-rating');
-	if (!ratingElement) {
-		return;
-	}
-
-	try {
-		const reviews = await fetchSellerReviews(userId);
-		const visible = reviews.filter(
-			(review) => !review.deletedAt && Number.isFinite(Number(review.rating)),
-		);
-
-		ratingElement.replaceChildren();
-
-		if (visible.length === 0) {
-			const stars = document.createElement('span');
-			stars.className = 'profile-stars';
-			stars.textContent = '☆☆☆☆☆';
-			ratingElement.append(stars, ' (0)');
-			ratingElement.hidden = false;
-			return;
-		}
-
-		const average =
-			visible.reduce((sum, review) => sum + Number(review.rating), 0) /
-			visible.length;
-		const rounded = Math.max(0, Math.min(5, Math.round(average)));
-		const stars = document.createElement('span');
-		stars.className = 'profile-stars';
-		stars.textContent = `${'★'.repeat(rounded)}${'☆'.repeat(5 - rounded)}`;
-		ratingElement.append(stars, ` (${visible.length})`);
-		ratingElement.hidden = false;
-	} catch {
-		ratingElement.hidden = true;
 	}
 }
 
@@ -372,7 +311,7 @@ export async function setupProfilePage(): Promise<void> {
 	let pendingAvatarDataUrl = originalExtras.avatarDataUrl;
 
 	renderProfile(currentUser, originalExtras);
-	void renderRatingSummary(currentUser.userId);
+	void renderSidebarRating(currentUser.userId);
 
 	const usernameField = document.getElementById('username');
 	const emailField = document.getElementById('email');
