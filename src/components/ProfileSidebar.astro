@@ -18,7 +18,7 @@ const { active = 'editar' } = Astro.props;
 
 	<nav class="profile-menu" aria-label="Navegación del perfil">
 		<a
-			href="/compras"
+			href="/perfil/compras"
 			class:list={[{ active: active === 'compras' }]}
 			aria-current={active === 'compras' ? 'page' : undefined}
 		>
@@ -28,7 +28,7 @@ const { active = 'editar' } = Astro.props;
 			Compras
 		</a>
 		<a
-			href="/ventas"
+			href="/perfil/ventas"
 			class:list={[{ active: active === 'ventas' }]}
 			aria-current={active === 'ventas' ? 'page' : undefined}
 		>
