@@ -90,7 +90,10 @@ const navItems = [
 
                     <a
                         href={profileHref}
-                        class="navbar-profile"
+                        class:list={[
+                            "navbar-profile",
+                            { active: active === "perfil" }
+                        ]}
                         aria-label="Ir al perfil"
                         aria-current={
                             active === "perfil"
@@ -541,6 +544,13 @@ const navItems = [
 
     .navbar-profile:hover {
         background-color: var(--color-green-soft);
+    }
+
+    .navbar-profile.active,
+    .navbar-profile[aria-current="page"] {
+        background-color: var(--color-green-soft);
+        box-shadow:
+            0 2px 8px color-mix(in srgb, var(--color-green-dark) 22%, transparent);
     }
 
     .is-compact:not(.is-open) .navbar-profile {

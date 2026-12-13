@@ -1,0 +1,24 @@
+---
+import MainLayout from "./MainLayout.astro";
+import ProfileSidebar, {
+	type ProfileSection,
+} from "../components/profile/ProfileSidebar.astro";
+import "../styles/profile.css";
+
+interface Props {
+	title?: string;
+	activeSection?: ProfileSection;
+}
+
+const { title = "Mi perfil | PalCole", activeSection = "compras" } =
+	Astro.props;
+---
+
+<MainLayout title={title} active="perfil" background="var(--color-page)">
+	<div class="profile-shell">
+		<ProfileSidebar activeSection={activeSection} />
+		<div class="profile-main">
+			<slot />
+		</div>
+	</div>
+</MainLayout>
