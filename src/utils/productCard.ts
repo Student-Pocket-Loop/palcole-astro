@@ -107,8 +107,8 @@ export function createProductCard(
     purchaseButton.href =
         canPurchase && purchaseUrl ? purchaseUrl : detailUrl;
 
-    purchaseButton.textContent =
-        canPurchase ? "Comprar" : "Ver artículo";
+    purchaseButton.hidden = !canPurchase;
+    purchaseButton.textContent = "Comprar";
 
     if (item.saleStatus !== "DISPONIBLE") {
         status.textContent =

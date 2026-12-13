@@ -15,6 +15,19 @@ export class MessageApiError extends Error {
     }
 }
 
+/** Prepara un borrador de quedada para que el comprador lo revise en el buzón. */
+export function saveMeetingDraft(userId: number | string, conversationId: number | string, draft: string): void {
+    sessionStorage.setItem(`palcole-meeting-${userId}-${conversationId}`, draft);
+}
+
+/** Recupera el borrador de la conversación al abrirla por primera vez en esta pestaña. */
+export function takeMeetingDraft(userId: number | string, conversationId: number | string): string {
+    const key = `palcole-meeting-${userId}-${conversationId}`;
+    const draft = sessionStorage.getItem(key) || "";
+    if (draft) sessionStorage.removeItem(key);
+    return draft;
+}
+
 type RequestOptions = Omit<RequestInit, "headers"> & {
     headers?: HeadersInit;
 };

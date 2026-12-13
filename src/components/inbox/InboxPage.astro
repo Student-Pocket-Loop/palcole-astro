@@ -314,6 +314,7 @@
         getConversationMessages,
         getMyConversations,
         sendMessage,
+        takeMeetingDraft,
     } from "../../services/messageService";
     import {
         createConversation,
@@ -1517,6 +1518,9 @@
                 )
             ) {
                 await selectConversation(requestedConversation, false);
+                if (activeId === requestedConversation && !messageInput.value) {
+                    messageInput.value = takeMeetingDraft(me.userId, requestedConversation);
+                }
             } else {
                 showBanner(
                     "La conversación solicitada no existe o no participas en ella."
