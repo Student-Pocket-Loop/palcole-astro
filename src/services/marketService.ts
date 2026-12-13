@@ -118,24 +118,15 @@ export async function getExploreAcademicItems(
         return request<PageResponse<AcademicItem>>(endpoint);
     }
 
-    try {
-        return await withAccessToken((token) =>
-            request<PageResponse<AcademicItem>>(endpoint, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            })
-        );
-    } catch (error) {
-        if (
-            error instanceof ApiError &&
-            (error.status === 401 || error.status === 403)
-        ) {
-            return request<PageResponse<AcademicItem>>(endpoint);
-        }
-
-        throw error;
-    }
+    // Si hay sesión, no recurrir al catálogo anónimo: podría incluir
+    // publicaciones del propio usuario.
+    return withAccessToken((token) =>
+        request<PageResponse<AcademicItem>>(endpoint, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        })
+    );
 }
 
 export async function getCategories(): Promise<Category[]> {
