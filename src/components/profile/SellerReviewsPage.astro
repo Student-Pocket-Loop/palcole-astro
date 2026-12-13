@@ -1,0 +1,278 @@
+---
+---
+
+<section class="seller-page" id="seller-reviews-page">
+	<a class="seller-back-link" id="reviewsBackLink" href="/market">
+		<img src="/images/flecha-correcta.png" alt="" />
+		<span>Volver al perfil</span>
+	</a>
+
+	<p class="seller-feedback" id="reviewsFeedback" role="status" aria-live="polite">
+		Cargando reseñas...
+	</p>
+
+	<div id="reviewsContent" hidden>
+		<header class="seller-reviews-header">
+			<div class="seller-avatar" id="reviewsAvatar" aria-hidden="true">V</div>
+
+			<div class="seller-main">
+				<h1 id="reviewsTitle">Reseñas</h1>
+
+				<div class="seller-reviews-summary">
+					<span id="reviewsStars"></span>
+					<strong id="reviewsAverage">—</strong>
+					<span id="reviewsCount"></span>
+				</div>
+			</div>
+		</header>
+
+		<section class="seller-section" aria-labelledby="reviews-list-title">
+			<div class="seller-section-heading">
+				<h2 id="reviews-list-title">Todas las reseñas</h2>
+			</div>
+
+			<p class="seller-empty-state" id="reviewsEmpty" hidden>
+				Este vendedor todavía no tiene reseñas.
+			</p>
+
+			<div class="seller-reviews-list" id="reviewsList"></div>
+		</section>
+	</div>
+</section>
+
+<script>
+	import {
+		fetchPublicSeller,
+		fetchSellerReviews,
+	} from "../../services/academicItemService";
+	import { getImageUrl } from "../../services/marketService";
+	import type { AcademicItem, SellerReview } from "../../types/academicItem";
+	import {
+		createStars,
+		formatProductPrice,
+		formatReviewDate,
+		getAverageRating,
+		getVisibleReviews,
+		loadReviewerNames,
+		loadReviewItems,
+	} from "../../utils/sellerReviews";
+
+	const feedback = getElement<HTMLParagraphElement>("#reviewsFeedback");
+	const content = getElement<HTMLElement>("#reviewsContent");
+	const backLink = getElement<HTMLAnchorElement>("#reviewsBackLink");
+
+	const sellerId = new URLSearchParams(window.location.search).get("id");
+
+	if (sellerId === null || !/^\d+$/.test(sellerId)) {
+		showError("El identificador del vendedor no es válido.");
+	} else {
+		void loadReviews(sellerId);
+	}
+
+	async function loadReviews(id: string): Promise<void> {
+		const [sellerResult, reviewsResult] = await Promise.allSettled([
+			fetchPublicSeller(id),
+			fetchSellerReviews(id),
+		]);
+
+		if (sellerResult.status === "rejected") {
+			showError("No se pudo cargar el perfil del vendedor.");
+			return;
+		}
+
+		if (reviewsResult.status === "rejected") {
+			showError("No se han podido cargar las reseñas.");
+			return;
+		}
+
+		const seller = sellerResult.value;
+		const reviews = getVisibleReviews(reviewsResult.value);
+		const name = seller.username?.trim() || "Vendedor";
+
+		document.title = `Reseñas de ${name} | PalCole`;
+
+		getElement<HTMLElement>("#reviewsTitle").textContent =
+			`Reseñas de ${name}`;
+		getElement<HTMLElement>("#reviewsAvatar").textContent =
+			name.charAt(0).toUpperCase();
+
+		backLink.href = `/seller-profile?id=${encodeURIComponent(id)}`;
+
+		renderSummary(reviews);
+		await renderReviews(reviews);
+
+		feedback.hidden = true;
+		content.hidden = false;
+	}
+
+	function renderSummary(reviews: SellerReview[]): void {
+		const average = getAverageRating(reviews);
+
+		getElement<HTMLElement>("#reviewsStars").append(
+			createStars(average ?? 0),
+		);
+		getElement<HTMLElement>("#reviewsAverage").textContent =
+			average === null ? "—" : average.toFixed(1);
+		getElement<HTMLElement>("#reviewsCount").textContent =
+			reviews.length === 1 ? "1 reseña" : `${reviews.length} reseñas`;
+	}
+
+	async function renderReviews(reviews: SellerReview[]): Promise<void> {
+		const list = getElement<HTMLElement>("#reviewsList");
+		const empty = getElement<HTMLElement>("#reviewsEmpty");
+
+		list.replaceChildren();
+
+		if (!reviews.length) {
+			empty.hidden = false;
+			return;
+		}
+
+		empty.hidden = true;
+
+		const [names, items] = await Promise.all([
+			loadReviewerNames(reviews),
+			loadReviewItems(reviews),
+		]);
+
+		for (const review of reviews) {
+			list.append(createReviewCard(review, names, items));
+		}
+	}
+
+	function createReviewCard(
+		review: SellerReview,
+		names: Map<string, string>,
+		items: Map<string, AcademicItem>,
+	): HTMLElement {
+		const card = document.createElement("article");
+		card.className = "seller-review-card";
+
+		const itemId =
+			review.itemId !== undefined && review.itemId !== null
+				? String(review.itemId)
+				: "";
+		const item = itemId ? items.get(itemId) : undefined;
+
+		if (item) {
+			card.append(createReviewProduct(item, itemId));
+		}
+
+		const head = document.createElement("div");
+		head.className = "seller-review-head";
+
+		const reviewerId =
+			review.reviewerId !== undefined && review.reviewerId !== null
+				? String(review.reviewerId)
+				: "";
+		const name = reviewerId
+			? names.get(reviewerId) ?? "Usuario"
+			: "Usuario";
+
+		const avatar = document.createElement("div");
+		avatar.className = "seller-review-avatar";
+		avatar.setAttribute("aria-hidden", "true");
+		avatar.textContent = name.charAt(0).toUpperCase() || "U";
+
+		const meta = document.createElement("div");
+		meta.className = "seller-review-meta";
+
+		if (reviewerId) {
+			const author = document.createElement("a");
+			author.className = "seller-review-author";
+			author.href = `/seller-profile?id=${encodeURIComponent(reviewerId)}`;
+			author.textContent = name;
+			meta.append(author);
+		} else {
+			const author = document.createElement("span");
+			author.className = "seller-review-author";
+			author.textContent = name;
+			meta.append(author);
+		}
+
+		const date = formatReviewDate(review.createdAt);
+
+		if (date) {
+			const dateElement = document.createElement("span");
+			dateElement.className = "seller-review-date";
+			dateElement.textContent = date;
+			meta.append(dateElement);
+		}
+
+		head.append(avatar, meta);
+
+		const comment = document.createElement("p");
+		comment.className = "seller-review-comment";
+		comment.textContent = review.comment?.trim() || "Sin comentario.";
+
+		card.append(head, createStars(Number(review.rating)), comment);
+
+		return card;
+	}
+
+	function createReviewProduct(item: AcademicItem, itemId: string): HTMLElement {
+		const row = document.createElement("div");
+		row.className = "seller-review-product";
+
+		const imageBox = document.createElement("div");
+		imageBox.className = "seller-review-product-image";
+
+		const mainImage = [...(item.images ?? [])].sort(
+			(first, second) =>
+				(first.position ?? 0) - (second.position ?? 0),
+		)[0];
+		const imageUrl = mainImage ? getImageUrl(mainImage.imageUrl) : "";
+
+		if (imageUrl) {
+			const image = document.createElement("img");
+			image.src = imageUrl;
+			image.alt = "";
+			image.loading = "lazy";
+			imageBox.append(image);
+		} else {
+			imageBox.classList.add("is-empty");
+		}
+
+		const info = document.createElement("div");
+		info.className = "seller-review-product-info";
+
+		const label = document.createElement("span");
+		label.className = "seller-review-product-label";
+		label.textContent = "Producto";
+
+		const title = document.createElement("a");
+		title.className = "seller-review-product-title";
+		title.href = `/academicItem?id=${encodeURIComponent(itemId)}`;
+		title.textContent = item.title?.trim() || `Producto #${itemId}`;
+
+		info.append(label, title);
+
+		const price = formatProductPrice(item);
+
+		if (price) {
+			const priceElement = document.createElement("span");
+			priceElement.className = "seller-review-product-price";
+			priceElement.textContent = price;
+			info.append(priceElement);
+		}
+
+		row.append(imageBox, info);
+
+		return row;
+	}
+
+	function getElement<T extends HTMLElement>(selector: string): T {
+		const element = document.querySelector<T>(selector);
+
+		if (!element) {
+			throw new Error(`No se encontró el elemento requerido: ${selector}`);
+		}
+
+		return element;
+	}
+
+	function showError(message: string): void {
+		feedback.textContent = message;
+		feedback.classList.add("seller-feedback-error");
+	}
+</script>

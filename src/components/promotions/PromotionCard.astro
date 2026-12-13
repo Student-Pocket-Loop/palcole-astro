@@ -1,6 +1,24 @@
 <template id="promotion-card-template">
 	<article class="promotion-card">
 		<div class="promotion-art">
+			<button
+				type="button"
+				class="promotion-favorite"
+				aria-label="Añadir a favoritos"
+				aria-pressed="false"
+				disabled
+			>
+				<img
+					class="promotion-favorite-icon promotion-favorite-empty"
+					src="/images/me-gusta.png"
+					alt=""
+				/>
+				<img
+					class="promotion-favorite-icon promotion-favorite-filled"
+					src="/images/me-gusta (1).png"
+					alt=""
+				/>
+			</button>
 			<span class="promotion-badge">Promoción</span>
 			<img class="promotion-icon" alt="" />
 			<span class="promotion-remaining"></span>
@@ -59,7 +77,59 @@
 		min-height: 170px;
 		align-items: center;
 		justify-content: center;
-		background: var(--color-peach);
+		background: var(--promotion-art-bg, var(--color-peach));
+	}
+
+	.promotion-favorite {
+		position: absolute;
+		top: 12px;
+		left: 12px;
+		display: flex;
+		width: 38px;
+		height: 38px;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
+		border: none;
+		border-radius: 50%;
+		background: var(--color-green-label);
+		color: var(--color-text);
+		cursor: pointer;
+		transition: transform 0.2s ease, background-color 0.2s ease;
+	}
+
+	.promotion-favorite-icon {
+		display: block;
+		width: 22px;
+		height: 22px;
+		object-fit: contain;
+	}
+
+	.promotion-favorite-filled {
+		display: none;
+	}
+
+	.promotion-favorite[aria-pressed="true"] .promotion-favorite-empty {
+		display: none;
+	}
+
+	.promotion-favorite[aria-pressed="true"] .promotion-favorite-filled {
+		display: block;
+	}
+
+	.promotion-favorite:hover:not(:disabled) {
+		background: var(--color-mint);
+		transform: scale(1.08);
+	}
+
+	.promotion-favorite:disabled {
+		opacity: 0.65;
+		cursor: wait;
+	}
+
+	.promotion-favorite:focus-visible {
+		outline: 2px solid var(--color-green-dark);
+		outline-offset: 2px;
 	}
 
 	.promotion-icon {
@@ -211,11 +281,13 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.promotion-card {
+		.promotion-card,
+		.promotion-favorite {
 			transition: none;
 		}
 
-		.promotion-card:hover {
+		.promotion-card:hover,
+		.promotion-favorite:hover {
 			transform: none;
 		}
 	}

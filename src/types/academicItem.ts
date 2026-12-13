@@ -1,3 +1,5 @@
+import type { AcademicItem as MarketAcademicItem } from "./market";
+
 export interface AcademicItem {
 	itemId: number | string;
 	studentId: number | string;
@@ -28,12 +30,21 @@ export interface Category {
 }
 
 export interface PublicSeller {
+	userId?: number | string;
 	username?: string | null;
 	educationalCenter?: string | null;
+	activeItems?: MarketAcademicItem[] | null;
 	activeItemsCount?: number | null;
 }
 
 export interface SellerReview {
+	reviewId?: number | string;
+	transactionId?: number | string;
+	itemId?: number | string | null;
+	reviewerId?: number | string;
+	revieweeId?: number | string;
+	comment?: string | null;
+	createdAt?: string | null;
 	deletedAt?: string | null;
 	rating: number | string;
 }
