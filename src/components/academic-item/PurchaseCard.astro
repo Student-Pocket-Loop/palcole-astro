@@ -1,0 +1,160 @@
+<section class="product-card card" aria-label="Información del artículo">
+	<h1 id="itemTitle"></h1>
+	<p class="item-price" id="itemPrice"></p>
+	<p class="item-location">
+		<img src="/images/location.png" alt="" />
+		<span id="sellerCenter">Centro educativo no disponible</span>
+	</p>
+	<p class="published-summary"><span id="publishedSummary"></span></p>
+
+	<div class="action-buttons">
+		<button class="action-button chat-button" id="chatButton" type="button">
+			<img src="/images/burbuja-de-dialogo.png" alt="" />
+			<span>Chatear con el vendedor</span>
+		</button>
+		<button class="action-button secondary-button" id="purchaseButton" type="button">Comprar</button>
+		<button class="action-button secondary-button favorite-action-button" id="favoriteActionButton" type="button">
+			<img src="/images/me-gusta.png" alt="" />
+			<span>Añadir a favoritos</span>
+		</button>
+	</div>
+</section>
+
+<style>
+	.card {
+		border: 1px solid var(--color-border);
+		border-radius: 8px;
+		background: var(--color-card);
+	}
+
+	.product-card {
+		padding: 14px;
+	}
+
+	.product-card h1 {
+		margin: 0 0 8px;
+		font-size: 17px;
+		line-height: 1.25;
+		font-weight: 600;
+	}
+
+	.item-price {
+		margin: 0 0 10px;
+		color: var(--color-green-primary);
+		font-size: 20px;
+		font-weight: 700;
+	}
+
+	.item-location,
+	.published-summary {
+		display: flex;
+		align-items: center;
+		gap: 5px;
+		margin: 0 0 6px;
+		color: var(--color-text-secondary);
+		font-size: 10px;
+		line-height: 1.35;
+	}
+
+	.item-location img {
+		width: 11px;
+		height: 11px;
+		object-fit: contain;
+	}
+
+	.action-buttons {
+		display: flex;
+		flex-direction: column;
+		gap: 7px;
+	}
+
+	.action-button {
+		display: flex;
+		width: 100%;
+		min-height: 33px;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		padding: 7px 10px;
+		border: 1px solid var(--color-green-primary);
+		border-radius: 6px;
+		background: var(--color-card);
+		color: var(--color-green-dark);
+		font: inherit;
+		font-size: 11px;
+		text-align: center;
+		text-decoration: none;
+		cursor: pointer;
+		box-sizing: border-box;
+	}
+
+	.action-button:disabled {
+		border-color: var(--color-border);
+		color: var(--color-placeholder);
+		cursor: not-allowed;
+	}
+
+	.action-button:disabled.reserved-button {
+		border-color: var(--color-reserved);
+		background: var(--color-peach);
+		color: var(--color-reserved);
+	}
+
+	.chat-button {
+		border-color: var(--color-green-button);
+		background: var(--color-green-button);
+		color: var(--color-card);
+	}
+
+	.chat-button img,
+	.favorite-action-button img {
+		width: 13px;
+		height: 13px;
+		object-fit: contain;
+	}
+
+	@media (min-width: 1000px) {
+		.product-card {
+			padding: 18px;
+		}
+
+		.product-card h1 {
+			font-size: 20px;
+		}
+
+		.item-price {
+			font-size: 23px;
+		}
+	}
+
+	@media (min-width: 621px) and (max-width: 760px) {
+		.product-card {
+			padding: 12px;
+		}
+
+		.product-card h1 {
+			font-size: 12px;
+		}
+
+		.item-price {
+			margin-bottom: 7px;
+			font-size: 18px;
+		}
+
+		.action-buttons {
+			gap: 5px;
+		}
+
+		.action-button {
+			min-height: 22px;
+			padding: 4px 7px;
+			font-size: 8px;
+		}
+
+		.chat-button img,
+		.favorite-action-button img {
+			width: 8px;
+			height: 8px;
+		}
+	}
+</style>

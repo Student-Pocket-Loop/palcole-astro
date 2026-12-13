@@ -1,0 +1,105 @@
+---
+import Layout from "./Layout.astro";
+import Navbar from "../components/navigation/Navbar.astro";
+
+interface Props {
+    title?: string;
+    active?: "inicio" | "mercado" | "favoritos" |
+             "vender" | "buzon" | "promociones" | "perfil";
+    fullWidth?: boolean;
+    background?: string;
+}
+
+const {
+    title = "PalCole",
+    active = "inicio",
+    fullWidth = false,
+    background = "transparent"
+} = Astro.props;
+---
+
+<Layout title={title} lang="es">
+    <div
+        class="main-layout"
+        style={`background-color: ${background};`}
+    >
+        <div class="main-navbar">
+            <Navbar active={active} />
+        </div>
+
+        <main class:list={["main-content", { "full-width": fullWidth }]}>
+            <slot />
+        </main>
+    </div>
+</Layout>
+
+<script>
+    const layouts = document.querySelectorAll<HTMLElement>(
+        ".main-layout"
+    );
+
+    layouts.forEach((layout) => {
+        const navbar = layout.querySelector<HTMLElement>(
+            ".main-navbar"
+        );
+
+        if (!navbar) return;
+
+        function updateNavbarHeight() {
+            if (!navbar) return;
+
+            layout.style.setProperty(
+                "--navbar-height",
+                `${navbar.getBoundingClientRect().height}px`
+            );
+        }
+
+        updateNavbarHeight();
+
+        const observer = new ResizeObserver(updateNavbarHeight);
+
+        observer.observe(navbar);
+    });
+</script>
+
+<style>
+    .main-layout {
+        --navbar-height: 88px;
+
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 100vh;
+        padding-top: var(--navbar-height);
+        font-family: "Poppins", Arial, sans-serif;
+    }
+
+    .main-navbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+
+        width: 100%;
+        box-sizing: border-box;
+        z-index: 1000;
+
+        background-color: transparent;
+        pointer-events: none;
+    }
+
+    .main-content {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 0 5.5% 34px;
+    }
+
+    @media (max-width: 768px) {
+        .main-content {
+            padding: 0 4% 18px;
+        }
+    }
+
+    .main-content.full-width {
+        padding: 0;
+    }
+</style>

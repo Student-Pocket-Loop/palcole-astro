@@ -1,0 +1,15 @@
+---
+import AuthLayout from "../layouts/AuthLayout.astro";
+import LoginForm from "../components/auth/LoginForm.astro";
+import RegisterForm from "../components/auth/RegisterForm.astro";
+---
+
+<AuthLayout>
+    <Fragment slot="login">
+        <LoginForm />
+    </Fragment>
+
+    <Fragment slot="register">
+        <RegisterForm />
+    </Fragment>
+</AuthLayout>

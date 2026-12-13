@@ -1,25 +1,68 @@
 ---
-import '../styles/global.css';
-import '../styles/profiles.css';
-
 interface Props {
-	title?: string;
+    title?: string;
+    lang?: string;
 }
 
-const { title = 'PalCole' } = Astro.props;
+const {
+    title = "PalCole",
+    lang = "es"
+} = Astro.props;
 ---
 
 <!doctype html>
-<html lang="es">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>{title}</title>
-	</head>
-	<body>
-		<slot />
-	</body>
+<html lang={lang}>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width" />
+        <link rel="icon" type="image/svg+xml" href="/images/logo.svg" />
+        <link rel="icon" href="/images/favicon.ico" />
+        <meta name="generator" content={Astro.generator} />
+        <title>{title}</title>
+    </head>
+    <body>
+        <slot />
+    </body>
 </html>
+
+<style>
+	html,
+	body {
+		margin: 0;
+		width: 100%;
+		min-height: 100%;
+	}
+
+	:root {
+		font-family: Arial, Helvetica, sans-serif;
+		color: var(--color-text);
+		background: var(--color-page);
+		font-synthesis: none;
+		text-rendering: optimizeLegibility;
+		--color-green-primary: #4d9968;
+		--color-green-button: #459757;
+		--color-green-dark: #2f7a4b;
+		--color-logo: #006625;
+		--color-green-soft: #8fcca5;
+		--color-green-muted: #a6d0b6;
+		--color-mint: #c8ffdc;
+		--color-mint-light: #ebfff2;
+		--color-green-label: #dff7e8;
+		--color-page: #effdf4;
+		--color-border: #b9dfc7;
+		--color-text: #252b49;
+		--color-text-secondary: #6b7390;
+		--color-placeholder: #8a93ab;
+		--color-peach: #ffe2c9;
+		--color-reserved: #a8531a;
+		--color-card: #fafffc;
+		--color-yellow-pastel: #fff388;
+		--color-pink-pastel: #f5d9ff;
+		--color-sky-blue: #d8e6ff;
+	}
+
+	body {
+		min-width: 320px;
+		background: var(--color-page);
+	}
+</style>
