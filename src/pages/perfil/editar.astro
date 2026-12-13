@@ -1,40 +1,40 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import ProfileNavbar from '../../components/ProfileNavbar.astro';
+import MainLayout from '../../layouts/MainLayout.astro';
 import ProfileSidebar from '../../components/ProfileSidebar.astro';
 import AvatarSection from '../../components/AvatarSection.astro';
 import PersonalInfoForm from '../../components/PersonalInfoForm.astro';
 import LocationSection from '../../components/LocationSection.astro';
 import SecuritySection from '../../components/SecuritySection.astro';
+import '../../styles/profiles.css';
 ---
 
-<Layout title="Editar perfil | PalCole">
-	<div class="profile-shell">
-		<ProfileNavbar />
+<MainLayout
+	title="Editar perfil | PalCole"
+	active="perfil"
+	background="var(--color-page)"
+>
+	<div class="profile-layout">
+		<ProfileSidebar />
 
-		<div class="profile-layout">
-			<ProfileSidebar />
+		<section class="profile-content" aria-labelledby="edit-profile-title">
+			<h1 id="edit-profile-title">Editar perfil</h1>
+			<form id="profile-form" aria-busy="true">
+				<AvatarSection />
+				<PersonalInfoForm />
+				<LocationSection />
+				<SecuritySection />
+				<p id="profile-status" role="status" aria-live="polite">Cargando...</p>
 
-			<main class="profile-content">
-				<h1>Editar perfil</h1>
-				<form id="profile-form" aria-busy="true">
-					<AvatarSection />
-					<PersonalInfoForm />
-					<LocationSection />
-					<SecuritySection />
-					<p id="profile-status" role="status" aria-live="polite">Cargando...</p>
-
-					<div class="profile-actions">
-						<button id="save-profile" class="button-primary" type="submit" disabled>Guardar cambios</button>
-						<button id="cancel-profile" class="button-secondary" type="button" disabled>Cancelar</button>
-					</div>
-				</form>
-			</main>
-		</div>
+				<div class="profile-actions">
+					<button id="save-profile" class="button-primary" type="submit" disabled>Guardar cambios</button>
+					<button id="cancel-profile" class="button-secondary" type="button" disabled>Cancelar</button>
+				</div>
+			</form>
+		</section>
 	</div>
 
 	<script>
 		import { setupProfilePage } from '../../scripts/profile';
-		setupProfilePage();
+		void setupProfilePage();
 	</script>
-</Layout>
+</MainLayout>

@@ -51,9 +51,15 @@
 			getElement<HTMLElement>('#public-profile-avatar').textContent = name.charAt(0).toUpperCase();
 			getElement<HTMLElement>('#public-profile-center').textContent =
 				seller.educationalCenter || 'Centro educativo no disponible';
-			getElement<HTMLElement>('#public-profile-listings').textContent =
+			const activeItemsCount =
 				seller.activeItemsCount != null && Number.isInteger(seller.activeItemsCount)
-					? `${seller.activeItemsCount} artículos activos`
+					? seller.activeItemsCount
+					: Array.isArray(seller.activeItems)
+						? seller.activeItems.length
+						: null;
+			getElement<HTMLElement>('#public-profile-listings').textContent =
+				activeItemsCount != null
+					? `${activeItemsCount} artículos activos`
 					: 'Artículos activos no disponibles';
 
 			renderReviews('value' in reviewsResult ? reviewsResult.value : undefined);

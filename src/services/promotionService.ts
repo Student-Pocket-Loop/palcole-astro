@@ -9,12 +9,10 @@ interface PageResponse<T> {
 	last: boolean;
 }
 
-const configuredApiUrl = import.meta.env.PUBLIC_API_URL
-	.trim()
-	.replace(/\/+$/, '');
-const API_BASE_URL = /\/api\/v1$/i.test(configuredApiUrl)
-	? configuredApiUrl
-	: `${configuredApiUrl}`;
+const API_BASE_URL = (
+	import.meta.env.PUBLIC_API_URL ||
+	'http://localhost:8080/api/v1'
+).trim().replace(/\/+$/, '');
 
 async function request<T>(path: string): Promise<T> {
 	let response: Response;

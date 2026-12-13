@@ -8,9 +8,15 @@
 
         <p id="session-email"></p>
 
-        <button id="logout-button" type="button">
-            Cerrar sesión
-        </button>
+        <div class="session-actions">
+            <a id="edit-profile-link" href="/perfil/editar">
+                Editar perfil
+            </a>
+
+            <button id="logout-button" type="button">
+                Cerrar sesión
+            </button>
+        </div>
     </div>
 
     <a id="login-link" href="/auth" hidden>
@@ -116,6 +122,14 @@
         font-family: "Poppins", Arial, sans-serif;
         text-align: center;
         border-radius: 20px;
+    }
+
+    .session-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 18px;
     }
 
     button,
