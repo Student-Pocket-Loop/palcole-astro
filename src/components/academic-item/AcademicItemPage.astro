@@ -4,12 +4,13 @@ import ItemDescription from './ItemDescription.astro';
 import ItemGallery from './ItemGallery.astro';
 import PurchaseCard from './PurchaseCard.astro';
 import PurchaseDialog from './PurchaseDialog.astro';
+import ReviewDialog from './ReviewDialog.astro';
 import SellerCard from './SellerCard.astro';
 ---
 
 <main class="detail-page">
 	<div class="detail-container">
-		<p class="feedback" id="feedback" role="status" aria-live="polite">Cargando artículo...</p>
+		<p class="feedback" id="feedback" role="status" aria-live="polite" tabindex="-1">Cargando artículo...</p>
 
 		<div class="product-layout" id="productContent" hidden>
 			<div class="product-gallery">
@@ -26,19 +27,24 @@ import SellerCard from './SellerCard.astro';
 	</div>
 </main>
 <PurchaseDialog />
+<ReviewDialog />
 
 <script>
-	import type { AcademicItem, CurrentUser, SellerReview } from '../../types/academicItem';
+	import type { AcademicItem, CurrentUser, MarketplaceTransaction, PublicSeller, SellerReview } from '../../types/academicItem';
+	import { availableItemsLabel } from '../../utils/availableItems';
 	import { ApiError } from '../../services/authService';
 	import { saveMeetingDraft } from '../../services/messageService';
 	import {
 		AcademicItemApiError,
 		addAcademicItemFavorite,
 		API_BASE_URL,
+		completeMarketplaceTransaction,
 		createConversation,
+		createSellerReview,
 		fetchAcademicItem,
 		fetchCategory,
 		fetchCurrentUser,
+		fetchMyMarketplaceTransactions,
 		fetchPublicSeller,
 		fetchSellerReviews,
 		hasAccessToken,
@@ -50,6 +56,7 @@ import SellerCard from './SellerCard.astro';
 	const feedback = getElement<HTMLParagraphElement>('#feedback');
 	const productContent = getElement<HTMLDivElement>('#productContent');
 	const purchaseButton = getElement<HTMLButtonElement>('#purchaseButton');
+	const confirmReceiptButton = getElement<HTMLButtonElement>('#confirmReceiptButton');
 	const purchaseDialog = getElement<HTMLDialogElement>('#purchaseDialog');
 	const purchaseForm = getElement<HTMLFormElement>('#purchaseForm');
 	const editMeeting = getElement<HTMLButtonElement>('#editMeeting');
@@ -58,6 +65,11 @@ import SellerCard from './SellerCard.astro';
 	const closePurchase = getElement<HTMLButtonElement>('#closePurchase');
 	const cancelPurchase = getElement<HTMLButtonElement>('#cancelPurchase');
 	const confirmPurchase = getElement<HTMLButtonElement>('#confirmPurchase');
+	const reviewDialog = getElement<HTMLDialogElement>('#reviewDialog');
+	const reviewForm = getElement<HTMLFormElement>('#reviewForm');
+	const reviewButton = getElement<HTMLButtonElement>('#reviewButton');
+	const skipReview = getElement<HTMLButtonElement>('#skipReview');
+	const submitReview = getElement<HTMLButtonElement>('#submitReview');
 	const conditionLabels: Record<string, string> = {
 		NUEVO: 'Nuevo',
 		COMO_NUEVO: 'Como nuevo',
@@ -76,6 +88,10 @@ import SellerCard from './SellerCard.astro';
 	};
 	let item: AcademicItem | undefined;
 	let currentUser: CurrentUser | undefined;
+	let buyerReservation: MarketplaceTransaction | undefined;
+	let reviewTransactionId: MarketplaceTransaction['transactionId'] | undefined;
+	let sellerItems: PublicSeller['activeItems'];
+	let sellerReviews: SellerReview[] = [];
 	let currentFavorite = false;
 	let favoriteKnown = false;
 	let busy = false;
@@ -155,6 +171,127 @@ import SellerCard from './SellerCard.astro';
 		purchaseButton.textContent = canPurchase ? 'Comprar'
 			: status === 'DISPONIBLE' ? 'No disponible para compra'
 			: statusLabels[status] || 'No disponible';
+	}
+
+	function updateAvailableItems(): void {
+		const count = getElement<HTMLParagraphElement>('#sellerListingCount');
+		count.textContent = availableItemsLabel(sellerItems, item);
+		count.hidden = !count.textContent;
+	}
+
+	function renderSellerReviews(reviews: SellerReview[]): void {
+		sellerReviews = reviews.filter((review) => !review.deletedAt && Number.isFinite(Number(review.rating)));
+		if (sellerReviews.length) {
+			const average = sellerReviews.reduce((total, review) => total + Number(review.rating), 0) / sellerReviews.length;
+			setText('#sellerRating', average.toFixed(1));
+			setText('#sellerReviewCount', `· ${sellerReviews.length} valoraciones`);
+		} else {
+			setText('#sellerRating', '—');
+			setText('#sellerReviewCount', '· Sin valoraciones');
+		}
+	}
+
+	function openReviewDialog(): void {
+		if (reviewTransactionId == null || reviewDialog.open) return;
+		showPurchaseError('#reviewError');
+		reviewDialog.showModal();
+	}
+
+	async function publishReview(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		if (reviewTransactionId == null || !reviewDialog.open || submitReview.disabled) return;
+
+		const rating = Number(new FormData(reviewForm).get('rating'));
+		const comment = getElement<HTMLTextAreaElement>('#reviewComment').value.trim();
+		if (!Number.isInteger(rating) || rating < 1 || rating > 5 || !comment || comment.length > 2000) {
+			showPurchaseError('#reviewError', 'Elige una puntuación y escribe un comentario de hasta 2000 caracteres.');
+			return;
+		}
+
+		submitReview.disabled = skipReview.disabled = true;
+		showPurchaseError('#reviewError');
+		try {
+			const review = await createSellerReview(reviewTransactionId, rating, comment);
+			reviewTransactionId = undefined;
+			reviewButton.hidden = true;
+			reviewDialog.close();
+			reviewForm.reset();
+			renderSellerReviews([...sellerReviews.filter((existing) => existing.reviewId !== review.reviewId), review]);
+			showFeedback('Valoración publicada.');
+			feedback.focus();
+		} catch (error) {
+			const message = error instanceof AcademicItemApiError && error.status === 409
+				? 'No se pudo publicar la valoración. Comprueba si ya has valorado esta compra.'
+				: error instanceof Error ? error.message : 'No se pudo publicar la valoración.';
+			showPurchaseError('#reviewError', message);
+		} finally {
+			submitReview.disabled = skipReview.disabled = false;
+		}
+	}
+
+	function setBuyerReservation(transaction?: MarketplaceTransaction): void {
+		buyerReservation = transaction?.status === 'RESERVADO'
+			&& item && currentUser
+			&& Number(transaction.itemId) === Number(item.itemId)
+			&& Number(transaction.buyerId) === Number(currentUser.userId)
+			? transaction : undefined;
+		confirmReceiptButton.hidden = !buyerReservation;
+		confirmReceiptButton.disabled = !buyerReservation;
+	}
+
+	async function loadBuyerReservation(data: AcademicItem): Promise<void> {
+		if (!hasAccessToken() || normalize(data.saleStatus) !== 'RESERVADO') return;
+
+		try {
+			const user = await getCurrentUser();
+			if (Number(user.userId) === Number(data.studentId)) return;
+			const transactions = await fetchMyMarketplaceTransactions();
+			setBuyerReservation(transactions.find((transaction) =>
+				transaction.status === 'RESERVADO'
+				&& Number(transaction.itemId) === Number(data.itemId)
+				&& Number(transaction.buyerId) === Number(user.userId)));
+		} catch (error) {
+			setBuyerReservation();
+			showFeedback(error instanceof Error ? error.message : 'No se pudo consultar la reserva.', true);
+		}
+	}
+
+	async function confirmReceipt(): Promise<void> {
+		const reservation = buyerReservation;
+		if (!reservation || confirmReceiptButton.disabled) return;
+		if (!window.confirm('¿Ya has recibido el artículo? La compra quedará completada.')) return;
+
+		confirmReceiptButton.disabled = true;
+		confirmReceiptButton.textContent = 'Confirmando…';
+		try {
+			const completed = await completeMarketplaceTransaction(reservation.transactionId);
+			if (completed?.status !== 'COMPLETADO') {
+				throw new Error('El servidor no ha confirmado la recepción.');
+			}
+			const currentItem = requireItem();
+			currentItem.saleStatus = 'ENTREGADO';
+			updatePurchaseButton(currentItem);
+			setBuyerReservation();
+			showFeedback('Recepción confirmada. La compra se ha completado.');
+			reviewTransactionId = reservation.transactionId;
+			reviewButton.hidden = false;
+			openReviewDialog();
+		} catch (error) {
+			if (!hasAccessToken() || (error instanceof ApiError && error.status === 401)) {
+				setBuyerReservation();
+				window.location.assign('/auth');
+				return;
+			}
+			if (error instanceof AcademicItemApiError && [403, 404, 409].includes(error.status)) {
+				setBuyerReservation();
+				showFeedback('La reserva ya no se puede confirmar. Actualiza la página para ver su estado.', true);
+			} else {
+				showFeedback(error instanceof Error ? error.message : 'No se pudo confirmar la recepción.', true);
+			}
+		} finally {
+			confirmReceiptButton.textContent = 'Confirmar recepción';
+			confirmReceiptButton.disabled = !buyerReservation;
+		}
 	}
 
 	function renderItem(data: AcademicItem): void {
@@ -250,28 +387,16 @@ import SellerCard from './SellerCard.astro';
 			setText('#sellerName', name);
 			setText('#sellerCenter', center);
 			setText('#deliveryText', `Queda en persona dentro de ${center}. Sin envíos ni comisiones.`);
-			setText('#sellerListingCount', Number.isInteger(seller.activeItemsCount)
-				? `${seller.activeItemsCount} artículos en venta`
-				: 'Número de artículos activos no disponible');
+			sellerItems = seller.activeItems;
+			updateAvailableItems();
 			setText('#sellerAvatar', name.charAt(0).toUpperCase());
 		} else {
 			setText('#sellerName', 'Perfil del vendedor no disponible');
-			setText('#sellerListingCount', 'Número de artículos activos no disponible');
 			errors.push('No se pudo cargar el perfil público del vendedor.');
 		}
 
 		if ('value' in reviewsResult && Array.isArray(reviewsResult.value)) {
-			const reviews = reviewsResult.value.filter(
-				(review: SellerReview) => !review.deletedAt && Number.isFinite(Number(review.rating)),
-			);
-			if (reviews.length) {
-				const average = reviews.reduce((total, review) => total + Number(review.rating), 0) / reviews.length;
-				setText('#sellerRating', average.toFixed(1));
-				setText('#sellerReviewCount', `· ${reviews.length} valoraciones`);
-			} else {
-				setText('#sellerRating', '—');
-				setText('#sellerReviewCount', '· Sin valoraciones');
-			}
+			renderSellerReviews(reviewsResult.value);
 		} else {
 			setText('#sellerReviewCount', 'Valoraciones no disponibles');
 			errors.push('No se pudieron cargar las valoraciones del vendedor.');
@@ -371,6 +496,7 @@ import SellerCard from './SellerCard.astro';
 		checkingBuyer = true;
 		try {
 			const buyer = await fetchCurrentUser();
+			currentUser = buyer;
 			const currentItem = requireItem();
 			if (Number(buyer.userId) === Number(currentItem.studentId)) {
 				showFeedback('No puedes comprar tu propio artículo.', true);
@@ -431,6 +557,8 @@ import SellerCard from './SellerCard.astro';
 
 			currentItem.saleStatus = 'RESERVADO';
 			updatePurchaseButton(currentItem);
+			updateAvailableItems();
+			setBuyerReservation(transaction);
 			purchaseDialog.close();
 			showFeedback(meetingDraft
 				? 'Artículo reservado. Abre el chat con el vendedor para revisar y enviar tu propuesta de quedada.'
@@ -450,7 +578,15 @@ import SellerCard from './SellerCard.astro';
 		}
 	}
 
+	reviewButton.addEventListener('click', openReviewDialog);
+	reviewForm.addEventListener('submit', publishReview);
+	skipReview.addEventListener('click', () => reviewDialog.close());
+	reviewDialog.addEventListener('cancel', (event) => {
+		if (submitReview.disabled) event.preventDefault();
+	});
+
 	purchaseButton.addEventListener('click', openPurchaseDialog);
+	confirmReceiptButton.addEventListener('click', confirmReceipt);
 	purchaseForm.addEventListener('submit', reserveItem);
 	closePurchase.addEventListener('click', () => purchaseDialog.close());
 	cancelPurchase.addEventListener('click', () => purchaseDialog.close());
@@ -502,7 +638,7 @@ import SellerCard from './SellerCard.astro';
 		try {
 			const data = await fetchAcademicItem(itemId);
 			renderItem(data);
-			await Promise.all([loadSellerData(data), loadFavoriteState()]);
+			await Promise.all([loadSellerData(data), loadFavoriteState(), loadBuyerReservation(data)]);
 			if (!feedback.classList.contains('feedback-error')) feedback.hidden = true;
 		} catch (error) {
 			showFeedback(error instanceof Error ? error.message : 'No se pudo cargar el artículo.', true);

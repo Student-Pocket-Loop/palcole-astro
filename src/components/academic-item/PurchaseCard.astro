@@ -13,6 +13,8 @@
 			<span>Chatear con el vendedor</span>
 		</button>
 		<button class="action-button secondary-button" id="purchaseButton" type="button" aria-haspopup="dialog" aria-controls="purchaseDialog">Comprar</button>
+		<button class="action-button receipt-button" id="confirmReceiptButton" type="button" disabled hidden>Confirmar recepción</button>
+		<button class="action-button secondary-button" id="reviewButton" type="button" aria-haspopup="dialog" aria-controls="reviewDialog" hidden>Valorar al vendedor</button>
 		<button class="action-button secondary-button favorite-action-button" id="favoriteActionButton" type="button">
 			<img src="/images/me-gusta.png" alt="" />
 			<span>Añadir a favoritos</span>
@@ -88,6 +90,10 @@
 		box-sizing: border-box;
 	}
 
+	.action-button[hidden] {
+		display: none;
+	}
+
 	.action-button:disabled {
 		border-color: var(--color-border);
 		color: var(--color-placeholder);
@@ -100,7 +106,8 @@
 		color: var(--color-reserved);
 	}
 
-	.chat-button {
+	.chat-button,
+	.receipt-button {
 		border-color: var(--color-green-button);
 		background: var(--color-green-button);
 		color: var(--color-card);
