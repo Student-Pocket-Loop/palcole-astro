@@ -1,0 +1,89 @@
+---
+interface Props {
+    active?: "compras" | "ventas" | "catalogo" | "resenas" | "editar";
+}
+
+const { active = "ventas" } = Astro.props;
+---
+
+<aside class="profile-sidebar" aria-label="Información y menú del perfil">
+    <div class="profile-user-summary">
+        <div
+            class="profile-user-avatar profile-skeleton"
+            id="profile-sidebar-avatar"
+            aria-hidden="true"
+        ></div>
+        <div class="profile-user-copy">
+            <strong
+                class="profile-skeleton profile-name-skeleton"
+                id="profile-display-name"
+                aria-label="Cargando perfil"
+            ></strong>
+            <div class="sidebar-rating" id="profile-sidebar-rating" hidden></div>
+            <p class="profile-member-since" id="profile-member-since" hidden></p>
+        </div>
+    </div>
+
+    <nav class="profile-menu" aria-label="Navegación del perfil">
+        <a
+            href="/perfil/compras"
+            class:list={[{ active: active === "compras" }]}
+            aria-current={active === "compras" ? "page" : undefined}
+        >
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3.5 11.5 7 8l3.2 2.2L13 8.5l4 3.5-2.5 2.5" />
+                <path d="m7 14 4.5 4.2a1.7 1.7 0 0 0 2.4 0l4.6-4.7a2.2 2.2 0 0 0 0-3.1L16.5 8.5" />
+                <path d="m3.5 11.5 2 2M18.5 10.5l2-2" />
+            </svg>
+            <span>Compras</span>
+        </a>
+        <a
+            href="/perfil/ventas"
+            class:list={[{ active: active === "ventas" }]}
+            aria-current={active === "ventas" ? "page" : undefined}
+        >
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4.5 4.5h6.6l8.4 8.4a1.8 1.8 0 0 1 0 2.6l-4 4a1.8 1.8 0 0 1-2.6 0l-8.4-8.4V4.5Z" />
+                <circle cx="8.2" cy="8.2" r="1" fill="currentColor" stroke="none" />
+                <path d="M13.8 11.5c-.7-.5-1.6-.4-2 .2-.4.6-.1 1.2.6 1.5l.8.4c.7.3 1 .9.6 1.5-.4.6-1.3.7-2 .2M12.8 10.5v5.5" />
+            </svg>
+            <span>Ventas</span>
+        </a>
+        <a
+            href="/catalogo"
+            class:list={[{ active: active === "catalogo" }]}
+            aria-current={active === "catalogo" ? "page" : undefined}
+        >
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4.5 4.5h6.6l8.4 8.4a1.8 1.8 0 0 1 0 2.6l-4 4a1.8 1.8 0 0 1-2.6 0l-8.4-8.4V4.5Z" />
+                <circle cx="8.2" cy="8.2" r="1" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Tu catálogo</span>
+        </a>
+        <a
+            id="profile-reviews-link"
+            href="/seller-reviews"
+            class:list={[{ active: active === "resenas" }]}
+            aria-current={active === "resenas" ? "page" : undefined}
+        >
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3.5 11.5 7 8l3.2 2.2L13 8.5l4 3.5-2.5 2.5" />
+                <path d="m7 14 4.5 4.2a1.7 1.7 0 0 0 2.4 0l4.6-4.7a2.2 2.2 0 0 0 0-3.1L16.5 8.5" />
+                <path d="m3.5 11.5 2 2M18.5 10.5l2-2" />
+            </svg>
+            <span>Reseñas</span>
+        </a>
+        <a
+            href="/perfil/editar"
+            class:list={[{ active: active === "editar" }]}
+            aria-current={active === "editar" ? "page" : undefined}
+        >
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4.5 4.5h6.6l8.4 8.4a1.8 1.8 0 0 1 0 2.6l-4 4a1.8 1.8 0 0 1-2.6 0l-8.4-8.4V4.5Z" />
+                <circle cx="8.2" cy="8.2" r="1" fill="currentColor" stroke="none" />
+                <path d="M13.8 11.5c-.7-.5-1.6-.4-2 .2-.4.6-.1 1.2.6 1.5l.8.4c.7.3 1 .9.6 1.5-.4.6-1.3.7-2 .2M12.8 10.5v5.5" />
+            </svg>
+            <span>Editar Perfil</span>
+        </a>
+    </nav>
+</aside>
