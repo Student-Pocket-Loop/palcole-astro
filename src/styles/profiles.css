@@ -11,11 +11,11 @@
 }
 
 .profile-layout {
-	width: min(682px, calc(100% - 32px));
-	margin: 0 auto;
+	width: 100%;
+	margin: 0;
 	display: grid;
-	grid-template-columns: 194px 466px;
-	gap: 22px;
+	grid-template-columns: 220px minmax(0, 1fr);
+	gap: 32px;
 	padding: 12px 0 32px;
 }
 
@@ -310,10 +310,10 @@
 }
 
 .profile-layout {
-	width: min(1120px, calc(100% - 96px));
-	grid-template-columns: 170px minmax(0, 1fr);
-	gap: 20px;
-	padding: 20px 0 32px;
+	width: 100%;
+	grid-template-columns: 220px minmax(0, 1fr);
+	gap: 32px;
+	padding: 14px 0 32px;
 }
 
 .profile-sidebar {
@@ -483,8 +483,11 @@
 .verified-badge {
 	display: inline-flex;
 	align-items: center;
-	gap: 3px;
-	color: #32835a;
+	gap: 4px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: #dcf7e6;
+	color: #267b4f;
 	font-size: 10px;
 	font-weight: 600;
 }
@@ -588,13 +591,13 @@
 
 @media (min-width: 1000px) {
 	.profile-layout {
-		grid-template-columns: 220px minmax(0, 1fr);
+		grid-template-columns: 240px minmax(0, 1fr);
 	}
 }
 
 @media (max-width: 700px) {
 	.profile-layout {
-		width: calc(100% - 32px);
+		width: 100%;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 14px;
 		padding-top: 8px;
