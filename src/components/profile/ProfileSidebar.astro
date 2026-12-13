@@ -1,0 +1,128 @@
+---
+interface Props {
+	active?: "compras" | "ventas" | "catalogo" | "resenas" | "editar";
+}
+
+const { active = "resenas" } = Astro.props;
+
+const menuItems = [
+	{
+		key: "compras",
+		label: "Compras",
+		href: "/profile-purchases",
+		icon: "handshake",
+	},
+	{
+		key: "ventas",
+		label: "Ventas",
+		href: "/profile-sales",
+		icon: "price-tag-dollar",
+	},
+	{
+		key: "catalogo",
+		label: "Tu catálogo",
+		href: "/profile-catalog",
+		icon: "price-tag",
+	},
+	{
+		key: "resenas",
+		label: "Reseñas",
+		href: "/profile-reviews",
+		icon: "handshake",
+	},
+	{
+		key: "editar",
+		label: "Editar Perfil",
+		href: "/profile-edit",
+		icon: "price-tag-dollar",
+	},
+] as const;
+---
+
+<aside class="profile-sidebar" aria-label="Perfil de usuario">
+	<div class="profile-sidebar-user">
+		<div
+			class="profile-sidebar-avatar"
+			id="profile-sidebar-avatar"
+			aria-hidden="true"
+		>
+			U
+		</div>
+
+		<div class="profile-sidebar-meta">
+			<strong class="profile-sidebar-name" id="profile-sidebar-name">
+				Cargando...
+			</strong>
+
+			<div class="profile-sidebar-rating">
+				<span id="profile-sidebar-stars"></span>
+				<span class="profile-sidebar-count" id="profile-sidebar-count"></span>
+			</div>
+
+			<p
+				class="profile-sidebar-since"
+				id="profile-sidebar-since"
+				hidden
+			></p>
+		</div>
+	</div>
+
+	<nav class="profile-sidebar-nav" aria-label="Secciones del perfil">
+		{
+			menuItems.map((item) => {
+				const isActive = active === item.key;
+
+				return (
+					<a
+						href={item.href}
+						class:list={[
+							"profile-sidebar-link",
+							{ "is-active": isActive },
+						]}
+						aria-current={isActive ? "page" : undefined}
+					>
+						{item.icon === "handshake" && (
+							<svg
+								class="profile-sidebar-icon"
+								viewBox="0 0 24 24"
+								aria-hidden="true"
+							>
+								<path d="M11 17 8.5 14.5a1.5 1.5 0 0 0-2.1 0l-.9.9a1.5 1.5 0 0 0 0 2.1l3.1 3.1a2 2 0 0 0 2.8 0l7.1-7.1a2 2 0 0 0 0-2.8l-3.2-3.2a2 2 0 0 0-2.8 0L10.5 9.5" />
+								<path d="M2.5 11.5 6 8a2 2 0 0 1 2.8 0L11 10.2" />
+								<path d="M21.5 11.5 17 7a2 2 0 0 0-2.8 0" />
+								<path d="m14.5 15.5 2 2" />
+								<path d="m12.5 17.5 1.5 1.5" />
+							</svg>
+						)}
+
+						{item.icon === "price-tag-dollar" && (
+							<svg
+								class="profile-sidebar-icon"
+								viewBox="0 0 24 24"
+								aria-hidden="true"
+							>
+								<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4h9l8.6 8.6a2 2 0 0 1 0 2.8Z" />
+								<circle cx="7.5" cy="7.5" r="1" />
+								<path d="M13.5 10.2c-.8-.5-2-.3-2.3.5-.3.8.4 1.3 1.2 1.7.8.4 1.4.9 1.1 1.7-.3.8-1.5 1-2.3.5" />
+								<path d="M12.4 9.2v6.6" />
+							</svg>
+						)}
+
+						{item.icon === "price-tag" && (
+							<svg
+								class="profile-sidebar-icon"
+								viewBox="0 0 24 24"
+								aria-hidden="true"
+							>
+								<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4h9l8.6 8.6a2 2 0 0 1 0 2.8Z" />
+								<circle cx="7.5" cy="7.5" r="1.2" />
+							</svg>
+						)}
+
+						<span>{item.label}</span>
+					</a>
+				);
+			})
+		}
+	</nav>
+</aside>
