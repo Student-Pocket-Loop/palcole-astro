@@ -1,13 +1,9 @@
 ---
-import MainLayout from "../../layouts/MainLayout.astro";
+import ProfileLayout from "../../layouts/ProfileLayout.astro";
 import SalesPage from "../../components/profile/SalesPage.astro";
 import "../../styles/profile-sales.css";
 ---
 
-<MainLayout
-    title="Ventas | Perfil | PalCole"
-    active="perfil"
-    background="var(--color-page)"
->
+<ProfileLayout title="Ventas | PalCole" activeSection="ventas">
     <SalesPage />
-</MainLayout>
+</ProfileLayout>
