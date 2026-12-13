@@ -1,7 +1,9 @@
 ---
-import MainLayout from "../layouts/MainLayout.astro";
-import ProfileReviewsPage from "../components/profile/ProfileReviewsPage.astro";
-import "../styles/profile-reviews.css";
+import MainLayout from '../layouts/MainLayout.astro';
+import ProfileSidebar from '../components/ProfileSidebar.astro';
+import ProfileReviewsPage from '../components/profile/ProfileReviewsPage.astro';
+import '../styles/profiles.css';
+import '../styles/profile-reviews.css';
 ---
 
 <MainLayout
@@ -9,5 +11,11 @@ import "../styles/profile-reviews.css";
 	active="perfil"
 	background="var(--color-page)"
 >
-	<ProfileReviewsPage />
+	<div class="profile-layout">
+		<ProfileSidebar active="resenas" />
+
+		<section class="profile-content">
+			<ProfileReviewsPage />
+		</section>
+	</div>
 </MainLayout>

@@ -1,0 +1,73 @@
+---
+interface Props {
+	active?: 'compras' | 'ventas' | 'catalogo' | 'resenas' | 'editar';
+}
+
+const { active = 'editar' } = Astro.props;
+---
+
+<aside class="profile-sidebar">
+	<div class="profile-user-summary">
+		<div class="profile-user-avatar" id="profile-sidebar-avatar" aria-hidden="true"></div>
+		<div>
+			<strong id="profile-display-name"></strong>
+			<p id="profile-rating" class="profile-rating" hidden></p>
+			<p id="profile-member-since" class="profile-rating" hidden></p>
+		</div>
+	</div>
+
+	<nav class="profile-menu" aria-label="Navegación del perfil">
+		<a
+			href="/perfil/compras"
+			class:list={[{ active: active === 'compras' }]}
+			aria-current={active === 'compras' ? 'page' : undefined}
+		>
+			<span class="menu-icon">
+				<svg viewBox="0 0 24 24"><path d="M3 7h18l-2 12H5L3 7Z" /><path d="M8 7V5a4 4 0 0 1 8 0v2" /></svg>
+			</span>
+			Compras
+		</a>
+		<a
+			href="/perfil/ventas"
+			class:list={[{ active: active === 'ventas' }]}
+			aria-current={active === 'ventas' ? 'page' : undefined}
+		>
+			<span class="menu-icon">
+				<svg viewBox="0 0 24 24"><path d="M4 5h13v14H4z" /><path d="m17 9 4 3-4 3" /><path d="M8 9h5M8 13h3" /></svg>
+			</span>
+			Ventas
+		</a>
+		<a
+			id="sidebar-catalog-link"
+			href="/perfil/catalogo"
+			class:list={[{ active: active === 'catalogo' }]}
+			aria-current={active === 'catalogo' ? 'page' : undefined}
+		>
+			<span class="menu-icon">
+				<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>
+			</span>
+			Tu catálogo
+		</a>
+		<a
+			id="sidebar-reviews-link"
+			href="/perfil/resenas"
+			class:list={[{ active: active === 'resenas' }]}
+			aria-current={active === 'resenas' ? 'page' : undefined}
+		>
+			<span class="menu-icon">
+				<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 3.5-6 8-6s7 2 8 6" /><path d="m17 4 1 2 2 .3-1.5 1.5.4 2.2-1.9-1-1.9 1 .4-2.2L14 6.3l2-.3 1-2Z" /></svg>
+			</span>
+			Reseñas
+		</a>
+		<a
+			href="/perfil/editar"
+			class:list={[{ active: active === 'editar' }]}
+			aria-current={active === 'editar' ? 'page' : undefined}
+		>
+			<span class="menu-icon">
+				<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 3.5-6 8-6s7 2 8 6" /><path d="m17 3 4 4-9 9-5 1 1-5 9-9Z" /></svg>
+			</span>
+			Editar Perfil
+		</a>
+	</nav>
+</aside>
