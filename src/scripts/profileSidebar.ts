@@ -50,11 +50,6 @@ export function renderSidebarSummary(
 		memberSince.hidden = true;
 	}
 
-	const catalogLink = document.getElementById('sidebar-catalog-link');
-	if (catalogLink instanceof HTMLAnchorElement) {
-		catalogLink.href = `/seller-profile?id=${encodeURIComponent(user.userId)}`;
-	}
-
 	const reviewsLink = document.getElementById('sidebar-reviews-link');
 	if (reviewsLink instanceof HTMLAnchorElement) {
 		reviewsLink.href = `/seller-reviews?id=${encodeURIComponent(user.userId)}`;
