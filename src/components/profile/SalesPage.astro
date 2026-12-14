@@ -66,18 +66,6 @@
                 </article>
             </section>
 
-            <section
-                id="sales-action-error"
-                class="sales-error sales-action-error"
-                role="alert"
-                hidden
-            >
-                <p id="sales-action-error-message"></p>
-                <button class="retry-button" id="reload-after-action-error" type="button">
-                    Recargar ventas
-                </button>
-            </section>
-
             <p
                 class="sr-only"
                 id="sales-status-announcement"
@@ -106,7 +94,6 @@
     } from "../../types/sales";
     import { ApiError } from "../../services/authService";
     import {
-        completeSaleTransaction,
         enrichSales,
         fetchMyTransactions,
         fetchVisibleUserReviews,
@@ -144,11 +131,6 @@
     const errorPanel = requiredElement<HTMLElement>("#sales-error");
     const errorMessage = requiredElement<HTMLElement>("#sales-error-message");
     const retryButton = requiredElement<HTMLButtonElement>("#retry-sales");
-    const actionErrorPanel = requiredElement<HTMLElement>("#sales-action-error");
-    const actionErrorMessage = requiredElement<HTMLElement>("#sales-action-error-message");
-    const reloadAfterActionButton = requiredElement<HTMLButtonElement>(
-        "#reload-after-action-error",
-    );
     const announcement = requiredElement<HTMLElement>("#sales-status-announcement");
     const list = requiredElement<HTMLElement>("#sales-list");
     const filterNav = requiredElement<HTMLElement>("#sales-filters");
@@ -159,10 +141,8 @@
     let currentUser: User | null = null;
     let sales: EnrichedSale[] = [];
     let activeFilter: SaleFilter = readFilterFromUrl();
-    const failedCompleteIds = new Set<number>();
 
     retryButton.addEventListener("click", () => void load());
-    reloadAfterActionButton.addEventListener("click", () => void load());
 
     window.addEventListener("popstate", () => {
         activeFilter = readFilterFromUrl();
@@ -193,22 +173,12 @@
         links[nextIndex]?.focus();
     });
 
-    list.addEventListener("click", (event) => {
-        const target = event.target;
-        if (!(target instanceof Element)) return;
-        const button = target.closest<HTMLButtonElement>("[data-complete-id]");
-        if (!button || button.disabled) return;
-        void completeSale(button);
-    });
-
     void load();
 
     async function load(): Promise<void> {
         loading.hidden = false;
         view.hidden = true;
         errorPanel.hidden = true;
-        actionErrorPanel.hidden = true;
-        failedCompleteIds.clear();
 
         try {
             const user = await requireUser();
@@ -245,55 +215,6 @@
         }
     }
 
-    async function completeSale(button: HTMLButtonElement): Promise<void> {
-        const transactionId = Number(button.dataset.completeId);
-        if (!Number.isSafeInteger(transactionId)) {
-            button.disabled = true;
-            button.setAttribute("aria-disabled", "true");
-            showActionError("No se pudo identificar la venta que quieres actualizar.");
-            return;
-        }
-
-        const originalLabel = button.textContent || "Marcar como entregado";
-        button.disabled = true;
-        button.setAttribute("aria-disabled", "true");
-        button.setAttribute("aria-busy", "true");
-        button.textContent = "Marcando...";
-        actionErrorPanel.hidden = true;
-
-        try {
-            const updated = await completeSaleTransaction(transactionId);
-            if (updated.status !== "COMPLETADO") {
-                throw new Error("El backend no confirmó la entrega de la venta.");
-            }
-
-            failedCompleteIds.delete(transactionId);
-            sales = sales.map((sale) =>
-                sale.transaction.transactionId === transactionId
-                    ? { ...sale, transaction: updated }
-                    : sale,
-            );
-            render();
-            announcement.textContent = "Venta marcada como entregada correctamente.";
-        } catch (error) {
-            if (error instanceof ApiError && error.status === 401) {
-                logout();
-                return;
-            }
-
-            failedCompleteIds.add(transactionId);
-            button.removeAttribute("aria-busy");
-            button.textContent = originalLabel;
-            button.disabled = true;
-            button.setAttribute("aria-disabled", "true");
-            showActionError(
-                error instanceof Error
-                    ? error.message
-                    : "No se pudo marcar la venta como entregada.",
-            );
-        }
-    }
-
     function render(): void {
         if (!currentUser) return;
 
@@ -319,13 +240,7 @@
             : sales.filter(({ transaction }) => transaction.status === activeFilter);
 
         for (const sale of visibleSales) {
-            list.append(
-                createSaleCard(
-                    sale,
-                    currentUser.userId,
-                    failedCompleteIds.has(sale.transaction.transactionId),
-                ),
-            );
+            list.append(createSaleCard(sale, currentUser.userId));
         }
 
         const isEmpty = visibleSales.length === 0;
@@ -455,7 +370,6 @@
     function createSaleCard(
         sale: EnrichedSale,
         currentUserId: number,
-        completeDisabled: boolean,
     ): HTMLElement {
         const { transaction, product, buyer } = sale;
         const itemTitle = product.title || `Artículo #${transaction.itemId}`;
@@ -522,18 +436,6 @@
             chatLink.textContent = "Ver chat";
             chatLink.setAttribute("aria-label", `Ver chat con ${buyerName} sobre ${itemTitle}`);
             buttons.append(chatLink);
-
-            const completeButton = document.createElement("button");
-            completeButton.className = "sale-button sale-button-primary";
-            completeButton.type = "button";
-            completeButton.dataset.completeId = String(transaction.transactionId);
-            completeButton.textContent = "Marcar como entregado";
-            completeButton.setAttribute("aria-label", `Marcar ${itemTitle} como entregado`);
-            if (completeDisabled) {
-                completeButton.disabled = true;
-                completeButton.setAttribute("aria-disabled", "true");
-            }
-            buttons.append(completeButton);
         } else if (transaction.status === "COMPLETADO") {
             const detailLink = document.createElement("a");
             detailLink.className = "sale-button";
@@ -564,11 +466,6 @@
         box.setAttribute("aria-hidden", "true");
         box.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5L6 20"/></svg>`;
         return box;
-    }
-
-    function showActionError(message: string): void {
-        actionErrorMessage.textContent = message;
-        actionErrorPanel.hidden = false;
     }
 
     function readFilterFromUrl(): SaleFilter {
