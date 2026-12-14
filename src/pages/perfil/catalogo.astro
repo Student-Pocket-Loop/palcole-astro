@@ -1,19 +1,10 @@
 ---
-import MainLayout from '../../layouts/MainLayout.astro';
-import ProfileSidebar from '../../components/ProfileSidebar.astro';
-import '../../styles/profiles.css';
+import ProfileLayout from '../../layouts/ProfileLayout.astro';
 import '../../styles/my-catalog.css';
 ---
 
-<MainLayout
-	title="Tu catálogo | PalCole"
-	active="perfil"
-	background="var(--color-page)"
->
-	<div class="profile-layout">
-		<ProfileSidebar active="catalogo" />
-
-		<section class="profile-content" aria-labelledby="catalog-title">
+<ProfileLayout title="Tu catálogo | PalCole" activeSection="catalogo">
+	<section class="catalog-section" aria-labelledby="catalog-title">
 			<header class="catalog-header">
 				<h1 id="catalog-title">Tu catálogo</h1>
 				<a class="catalog-sell-button" href="/sell">+ Vender producto</a>
@@ -64,11 +55,10 @@ import '../../styles/my-catalog.css';
 			</div>
 
 			<div id="catalog-grid" class="catalog-grid" hidden></div>
-		</section>
-	</div>
+	</section>
 
 	<script>
 		import { setupCatalogPage } from '../../scripts/catalog';
 		void setupCatalogPage();
 	</script>
-</MainLayout>
+</ProfileLayout>

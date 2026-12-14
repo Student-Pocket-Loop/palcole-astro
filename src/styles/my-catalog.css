@@ -1,15 +1,26 @@
+.catalog-section,
+.catalog-section * {
+	box-sizing: border-box;
+}
+
+.catalog-section {
+	width: 100%;
+	min-width: 0;
+}
+
 .catalog-header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
-	margin-bottom: 14px;
+	margin-bottom: 18px;
 }
 
 .catalog-header h1 {
 	margin: 0;
-	font-size: 22px;
-	font-weight: 700;
+	font-size: 28px;
+	font-weight: 600;
+	line-height: 1.2;
 	color: var(--color-text, #252b49);
 }
 

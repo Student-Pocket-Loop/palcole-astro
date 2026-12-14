@@ -22,6 +22,26 @@ export function getSavedDisplayName(userId: number, username: string): string {
 	return username.trim();
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function createSidebarStar(filled: boolean): SVGSVGElement {
+	const svg = document.createElementNS(SVG_NS, 'svg');
+	svg.setAttribute('viewBox', '0 0 24 24');
+	svg.setAttribute('class', 'profile-sidebar-star');
+	svg.setAttribute('fill', filled ? 'currentColor' : 'none');
+	svg.setAttribute('stroke', 'currentColor');
+	svg.setAttribute('stroke-width', '1.8');
+	svg.setAttribute('aria-hidden', 'true');
+
+	const polygon = document.createElementNS(SVG_NS, 'polygon');
+	polygon.setAttribute(
+		'points',
+		'12 2.5 15.09 8.76 22 9.77 17 14.64 18.18 21.52 12 18.27 5.82 21.52 7 14.64 2 9.77 8.91 8.76 12 2.5',
+	);
+	svg.append(polygon);
+	return svg;
+}
+
 export function renderSidebarSummary(
 	user: SidebarUserInfo,
 	displayNameOverride?: string,
@@ -30,17 +50,17 @@ export function renderSidebarSummary(
 		displayNameOverride?.trim() || getSavedDisplayName(user.userId, user.username);
 	const initial = (displayLabel || user.username.trim()).charAt(0).toLocaleUpperCase() || 'U';
 
-	const displayNameEl = document.getElementById('profile-display-name');
+	const displayNameEl = document.getElementById('profileSidebarName');
 	if (displayNameEl) {
 		displayNameEl.textContent = displayLabel;
 	}
 
-	const sidebarAvatar = document.getElementById('profile-sidebar-avatar');
+	const sidebarAvatar = document.getElementById('profileSidebarAvatar');
 	if (sidebarAvatar) {
 		sidebarAvatar.textContent = initial;
 	}
 
-	const memberSince = document.getElementById('profile-member-since');
+	const memberSince = document.getElementById('profileSidebarSince');
 	const year = user.createDate?.slice(0, 4) ?? '';
 	if (memberSince && /^\d{4}$/.test(year)) {
 		memberSince.textContent = `Miembro desde ${year}`;
@@ -52,7 +72,8 @@ export function renderSidebarSummary(
 }
 
 export async function renderSidebarRating(userId: number): Promise<number> {
-	const ratingElement = document.getElementById('profile-rating');
+	const starsElement = document.getElementById('profileSidebarStars');
+	const countElement = document.getElementById('profileSidebarRatingCount');
 
 	try {
 		const reviews = await fetchSellerReviews(userId);
@@ -60,29 +81,36 @@ export async function renderSidebarRating(userId: number): Promise<number> {
 			(review) => !review.deletedAt && Number.isFinite(Number(review.rating)),
 		);
 
-		if (ratingElement) {
-			ratingElement.replaceChildren();
-			const stars = document.createElement('span');
-			stars.className = 'profile-stars';
+		if (starsElement) {
+			const average =
+				visible.length > 0
+					? visible.reduce((sum, review) => sum + Number(review.rating), 0) /
+						visible.length
+					: null;
+			const rounded =
+				average !== null ? Math.max(0, Math.min(5, Math.round(average))) : 0;
+			starsElement.replaceChildren(
+				...Array.from({ length: 5 }, (_, index) => createSidebarStar(index < rounded)),
+			);
+			starsElement.setAttribute(
+				'aria-label',
+				average === null ? 'Sin valoraciones' : `${average.toFixed(1)} de 5 estrellas`,
+			);
+		}
 
-			if (visible.length === 0) {
-				stars.textContent = '☆☆☆☆☆';
-			} else {
-				const average =
-					visible.reduce((sum, review) => sum + Number(review.rating), 0) /
-					visible.length;
-				const rounded = Math.max(0, Math.min(5, Math.round(average)));
-				stars.textContent = `${'★'.repeat(rounded)}${'☆'.repeat(5 - rounded)}`;
-			}
-
-			ratingElement.append(stars, ` (${visible.length})`);
-			ratingElement.hidden = false;
+		if (countElement) {
+			countElement.textContent = `(${visible.length})`;
 		}
 
 		return visible.length;
 	} catch {
-		if (ratingElement) {
-			ratingElement.hidden = true;
+		if (starsElement) {
+			starsElement.replaceChildren(
+				...Array.from({ length: 5 }, () => createSidebarStar(false)),
+			);
+		}
+		if (countElement) {
+			countElement.textContent = '(0)';
 		}
 		return 0;
 	}
