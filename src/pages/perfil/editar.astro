@@ -1,0 +1,31 @@
+---
+import ProfileLayout from '../../layouts/ProfileLayout.astro';
+import AvatarSection from '../../components/AvatarSection.astro';
+import PersonalInfoForm from '../../components/PersonalInfoForm.astro';
+import LocationSection from '../../components/LocationSection.astro';
+import SecuritySection from '../../components/SecuritySection.astro';
+import '../../styles/profiles.css';
+---
+
+<ProfileLayout title="Editar perfil | PalCole" activeSection="editar">
+	<section class="profile-content" aria-labelledby="edit-profile-title">
+			<h1 id="edit-profile-title">Editar perfil</h1>
+			<form id="profile-form" aria-busy="true">
+				<AvatarSection />
+				<PersonalInfoForm />
+				<LocationSection />
+				<SecuritySection />
+				<p id="profile-status" role="status" aria-live="polite">Cargando...</p>
+
+				<div class="profile-actions">
+					<button id="save-profile" class="button-primary" type="submit" disabled>Guardar cambios</button>
+					<button id="cancel-profile" class="button-secondary" type="button" disabled>Cancelar</button>
+				</div>
+			</form>
+	</section>
+
+	<script>
+		import { setupProfilePage } from '../../scripts/profile';
+		void setupProfilePage();
+	</script>
+</ProfileLayout>

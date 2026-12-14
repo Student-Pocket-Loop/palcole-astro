@@ -1,0 +1,414 @@
+<dialog class="purchase-dialog" id="purchaseDialog" aria-labelledby="purchaseDialogTitle">
+	<header class="purchase-header">
+		<h2 id="purchaseDialogTitle">Confirmar compra</h2>
+		<button class="close-purchase" id="closePurchase" type="button" aria-label="Cerrar confirmación">×</button>
+	</header>
+
+	<form class="purchase-layout" id="purchaseForm">
+		<div class="purchase-settings">
+			<section class="purchase-section" aria-labelledby="meetingTitle">
+				<h3 id="meetingTitle">Lugar de quedada</h3>
+				<div class="meeting-row">
+					<div class="meeting-summary" id="meetingSummary">
+						<div class="meeting-pin"><img src="/images/location.png" alt="" /></div>
+						<div>
+							<p class="purchase-title" id="meetingPlace"></p>
+							<p class="purchase-detail meeting-day" id="meetingDay"></p>
+						</div>
+					</div>
+					<button class="edit-meeting" id="editMeeting" type="button" aria-controls="meetingFields" aria-expanded="false">
+						<span id="editMeetingLabel">Editar</span>
+					</button>
+				</div>
+				<div class="meeting-fields" id="meetingFields" hidden>
+					<label>
+						<span>Lugar de entrega</span>
+						<span class="meeting-location-input">
+							<input id="meetingLocation" type="text" maxlength="160" placeholder="Indica un lugar dentro del centro" />
+							<img src="/images/location.png" alt="" />
+						</span>
+					</label>
+					<label>
+						<span>Día de la quedada</span>
+						<input id="meetingDate" type="date" />
+					</label>
+					<p class="purchase-detail">Podrás enviar la propuesta al vendedor desde el chat.</p>
+				</div>
+			</section>
+
+			<section class="purchase-section">
+				<fieldset class="payment-methods">
+					<legend>Método de pago</legend>
+					<label class="payment-option">
+						<input id="cashPayment" type="radio" name="payment" value="cash" checked />
+						<span>
+							<strong>Pago en mano</strong>
+							<span class="purchase-detail">Paga al recibir el artículo en el centro.</span>
+						</span>
+					</label>
+					<button class="payment-option unavailable-payment" type="button" data-payment="Bizum">
+						<span class="payment-indicator" aria-hidden="true"></span>
+						<span><strong>Bizum</strong><span class="purchase-detail">No disponible</span></span>
+					</button>
+					<button class="payment-option unavailable-payment" type="button" data-payment="Tarjeta">
+						<span class="payment-indicator" aria-hidden="true"></span>
+						<span><strong>Tarjeta</strong><span class="purchase-detail">No disponible</span></span>
+					</button>
+					<p class="purchase-error" id="paymentError" role="alert" hidden></p>
+				</fieldset>
+			</section>
+		</div>
+
+		<section class="purchase-section order-summary" aria-labelledby="orderTitle">
+			<h3 id="orderTitle">Resumen del pedido</h3>
+			<div class="purchase-product">
+				<img id="purchaseImage" alt="" hidden />
+				<div>
+					<p class="purchase-title" id="purchaseItemTitle"></p>
+					<p class="purchase-detail" id="purchaseSeller"></p>
+				</div>
+			</div>
+
+			<dl class="order-prices">
+				<div><dt>Producto</dt><dd id="purchaseProductPrice"></dd></div>
+				<div><dt>Entrega en el centro</dt><dd>0,00 €</dd></div>
+				<div><dt>Comisión</dt><dd>0,00 €</dd></div>
+				<div class="order-total"><dt>Total</dt><dd id="purchasePrice"></dd></div>
+			</dl>
+
+			<p class="purchase-error" id="purchaseError" role="alert" hidden></p>
+			<div class="purchase-actions">
+				<button class="confirm-purchase" id="confirmPurchase" type="submit">Confirmar compra</button>
+				<button class="cancel-purchase" id="cancelPurchase" type="button">Cancelar</button>
+			</div>
+		</section>
+	</form>
+</dialog>
+
+<style>
+	:global(html:has(#purchaseDialog[open])) {
+		overflow: hidden;
+	}
+
+	.purchase-dialog {
+		width: min(980px, calc(100% - 32px));
+		max-width: none;
+		max-height: calc(100dvh - 32px);
+		box-sizing: border-box;
+		padding: clamp(16px, 3vw, 32px);
+		border: 0;
+		border-radius: 22px;
+		background: var(--color-card);
+		color: var(--color-text);
+		box-shadow: 0 16px 40px rgb(23 47 33 / 22%);
+		overscroll-behavior: contain;
+	}
+
+	.purchase-dialog::backdrop {
+		background: rgb(239 253 244 / 40%);
+		backdrop-filter: blur(7px);
+	}
+
+	.purchase-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding-bottom: 18px;
+		margin-bottom: 18px;
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	.purchase-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+		align-items: start;
+		gap: clamp(12px, 2.2vw, 26px);
+	}
+
+	h2, h3, p, dl, dd {
+		margin: 0;
+	}
+
+	h2 {
+		font-size: clamp(21px, 3vw, 27px);
+	}
+
+	h3, legend {
+		font-size: 15px;
+		font-weight: 700;
+	}
+
+	.purchase-settings, .purchase-section {
+		display: grid;
+		min-width: 0;
+		gap: 14px;
+	}
+
+	.purchase-section {
+		padding: clamp(12px, 2vw, 18px);
+		border: 1px solid var(--color-border);
+		border-radius: 12px;
+	}
+
+	.order-summary {
+		background: var(--color-mint-light);
+	}
+
+	.purchase-product, .meeting-summary, .meeting-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.meeting-row {
+		justify-content: space-between;
+	}
+
+	.purchase-product img {
+		width: 68px;
+		height: 68px;
+		object-fit: cover;
+		border-radius: 8px;
+	}
+
+	.purchase-title {
+		font-size: 14px;
+		font-weight: 700;
+	}
+
+	.purchase-detail {
+		display: block;
+		margin-top: 3px;
+		color: var(--color-text-secondary);
+		font-size: 12px;
+		line-height: 1.4;
+	}
+
+	.meeting-pin {
+		display: grid;
+		flex: 0 0 36px;
+		height: 36px;
+		place-items: center;
+		border-radius: 50%;
+		background: var(--color-mint);
+	}
+
+	.meeting-pin img, .meeting-location-input img {
+		width: 15px;
+		height: 18px;
+		object-fit: contain;
+	}
+
+	.meeting-day {
+		display: inline-block;
+		margin-top: 6px;
+		padding: 2px 8px;
+		border: 1px solid var(--color-border);
+		border-radius: 20px;
+		background: var(--color-mint-light);
+	}
+
+	.edit-meeting, .close-purchase {
+		flex: 0 0 auto;
+		border: 1px solid var(--color-border);
+		border-radius: 20px;
+		background: var(--color-card);
+		color: var(--color-green-dark);
+		font: inherit;
+		font-size: 13px;
+		cursor: pointer;
+	}
+
+	.edit-meeting {
+		padding: 5px 12px;
+	}
+
+	.close-purchase {
+		width: 34px;
+		height: 34px;
+		font-size: 22px;
+		line-height: 1;
+	}
+
+	.meeting-fields {
+		display: grid;
+		gap: 10px;
+	}
+
+	.meeting-fields label {
+		display: grid;
+		gap: 4px;
+		font-size: 13px;
+	}
+
+	.meeting-fields input {
+		width: 100%;
+		min-width: 0;
+		min-height: 38px;
+		box-sizing: border-box;
+		padding: 7px 10px;
+		border: 1px solid var(--color-border);
+		border-radius: 8px;
+		background: var(--color-card);
+		color: inherit;
+		font: inherit;
+	}
+
+	.meeting-location-input {
+		position: relative;
+	}
+
+	.meeting-location-input input {
+		padding-right: 35px;
+	}
+
+	.meeting-location-input img {
+		position: absolute;
+		top: 50%;
+		right: 10px;
+		transform: translateY(-50%);
+		pointer-events: none;
+	}
+
+	.payment-methods {
+		display: grid;
+		min-width: 0;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	legend {
+		padding: 0;
+		margin-bottom: 10px;
+	}
+
+	.payment-option {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 9px 12px;
+		border: 1px solid var(--color-border);
+		border-radius: 8px;
+		background: var(--color-card);
+		color: var(--color-text);
+		font: inherit;
+		font-size: 13px;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.payment-option:has(input:checked) {
+		border-color: var(--color-green-primary);
+		background: var(--color-mint-light);
+	}
+
+	.payment-option input, .payment-indicator {
+		flex: 0 0 15px;
+		width: 15px;
+		height: 15px;
+		margin: 0;
+		accent-color: var(--color-green-dark);
+	}
+
+	.payment-indicator {
+		box-sizing: border-box;
+		border: 1px solid var(--color-placeholder);
+		border-radius: 50%;
+	}
+
+	.order-prices {
+		display: grid;
+		gap: 8px;
+		padding-top: 12px;
+		border-top: 1px solid var(--color-border);
+		font-size: 13px;
+	}
+
+	.order-prices > div {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.order-prices dt {
+		color: var(--color-text-secondary);
+	}
+
+	.order-prices dd {
+		flex: 0 0 auto;
+	}
+
+	.order-prices .order-total {
+		padding-top: 10px;
+		border-top: 1px solid var(--color-border);
+		font-weight: 700;
+	}
+
+	.order-total dt {
+		color: var(--color-text);
+	}
+
+	.order-total dd {
+		color: var(--color-green-dark);
+		font-size: 21px;
+	}
+
+	.purchase-actions {
+		display: grid;
+		gap: 5px;
+	}
+
+	.purchase-actions button {
+		padding: 9px 12px;
+		border: 0;
+		border-radius: 8px;
+		font: inherit;
+		font-size: 13px;
+		cursor: pointer;
+	}
+
+	.cancel-purchase {
+		background: transparent;
+		color: var(--color-text-secondary);
+	}
+
+	.confirm-purchase {
+		background: var(--color-green-button);
+		color: var(--color-card);
+		font-weight: 700;
+	}
+
+	.purchase-error {
+		padding: 8px 10px;
+		border-radius: 7px;
+		background: var(--color-peach);
+		color: var(--color-reserved);
+		font-size: 13px;
+	}
+
+	button:disabled {
+		opacity: 0.65;
+		cursor: wait;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--color-green-dark);
+		outline-offset: 2px;
+	}
+
+	[hidden] {
+		display: none;
+	}
+
+	@media (max-width: 650px) {
+		.purchase-layout {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
