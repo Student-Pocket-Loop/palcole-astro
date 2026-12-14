@@ -168,11 +168,6 @@ function createCatalogCard(
 	price.className = 'catalog-card-price';
 	price.textContent = formatPrice(item);
 
-	const action = document.createElement('a');
-	action.className = 'catalog-card-button';
-	action.href = detailUrl;
-	action.textContent = item.saleStatus === 'DISPONIBLE' ? 'Comprar' : 'Ver artículo';
-
 	const manageRow = document.createElement('div');
 	manageRow.className = 'catalog-card-manage';
 
@@ -190,8 +185,18 @@ function createCatalogCard(
 	deleteButton.setAttribute('aria-label', `Eliminar ${item.title}`);
 	deleteButton.addEventListener('click', () => onDelete(item));
 
-	manageRow.append(editButton, deleteButton);
-	body.append(title, price, action, manageRow);
+	body.append(title, price);
+	if (item.saleStatus !== 'DISPONIBLE') {
+		const action = document.createElement('a');
+		action.className = 'catalog-card-button';
+		action.href = detailUrl;
+		action.textContent = 'Ver artículo';
+		body.append(action);
+	}
+	if (item.saleStatus === 'DISPONIBLE') {
+		manageRow.append(editButton, deleteButton);
+		body.append(manageRow);
+	}
 	card.append(media, body);
 	return card;
 }
@@ -314,6 +319,7 @@ export async function setupCatalogPage(): Promise<void> {
 
 	const openEditModal = async (item: CatalogItem) => {
 		if (
+			item.saleStatus !== 'DISPONIBLE' ||
 			!(editDialog instanceof HTMLDialogElement) ||
 			!(editTitleInput instanceof HTMLInputElement) ||
 			!(editConditionSelect instanceof HTMLSelectElement) ||
@@ -352,11 +358,11 @@ export async function setupCatalogPage(): Promise<void> {
 	};
 
 	const openDeleteModal = (item: CatalogItem) => {
-		if (!(deleteDialog instanceof HTMLDialogElement)) return;
+		if (item.saleStatus !== 'DISPONIBLE' || !(deleteDialog instanceof HTMLDialogElement)) return;
 		hideFeedback();
 		deletingItem = item;
 		if (deleteMessage) {
-			deleteMessage.textContent = `¿Seguro que quieres eliminar «${item.title}»? Esta acción eliminará el artículo y sus fotos de forma permanente.`;
+			deleteMessage.textContent = `¿Seguro que quieres eliminar «${item.title}»? El artículo, sus fotos y el historial de sus reservas canceladas se eliminarán de forma permanente.`;
 		}
 		if (deleteError) {
 			deleteError.hidden = true;
@@ -442,7 +448,7 @@ export async function setupCatalogPage(): Promise<void> {
 		editForm.addEventListener('submit', async (event) => {
 			event.preventDefault();
 			if (
-				!editingItem ||
+				editingItem?.saleStatus !== 'DISPONIBLE' ||
 				!(editDialog instanceof HTMLDialogElement) ||
 				!(editTitleInput instanceof HTMLInputElement) ||
 				!(editCategorySelect instanceof HTMLSelectElement) ||

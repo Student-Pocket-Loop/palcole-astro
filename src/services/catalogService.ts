@@ -56,15 +56,6 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
 		body?.error ||
 		`La petición al servidor ha fallado (HTTP ${response.status}).`;
 
-	if (
-		response.status === 409 ||
-		/foreign key|constraint|transacci|review|reseñ/i.test(rawMessage)
-	) {
-		return new ApiError(
-			'No se puede eliminar este artículo porque tiene una transacción o conversación asociada.',
-			response.status,
-		);
-	}
 
 	return new ApiError(rawMessage, response.status);
 }
@@ -187,7 +178,11 @@ export function deleteCatalogItem(itemId: number): Promise<void> {
 		}
 
 		if (!response.ok) {
-			throw await parseErrorResponse(response);
+			const error = await parseErrorResponse(response);
+			if (error.status === 409 && /foreign key|data constraint/i.test(error.message)) {
+				throw new ApiError('El artículo tiene una transacción asociada y el servidor no permite eliminarlo.', 409);
+			}
+			throw error;
 		}
 	});
 }
