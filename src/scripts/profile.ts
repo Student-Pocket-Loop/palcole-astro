@@ -178,7 +178,7 @@ function setFormReady(form: HTMLFormElement): void {
 
 function renderAvatar(initial: string, avatarDataUrl: string | null): void {
 	const avatarPreview = document.querySelector<HTMLElement>('.avatar-preview');
-	const sidebarAvatar = document.getElementById('profile-sidebar-avatar');
+	const sidebarAvatar = document.getElementById('profileSidebarAvatar');
 
 	if (avatarPreview) {
 		avatarPreview.replaceChildren();

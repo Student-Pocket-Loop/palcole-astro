@@ -1,21 +1,9 @@
 ---
-import MainLayout from '../layouts/MainLayout.astro';
-import ProfileSidebar from '../components/ProfileSidebar.astro';
+import ProfileLayout from '../layouts/ProfileLayout.astro';
 import ProfileReviewsPage from '../components/profile/ProfileReviewsPage.astro';
-import '../styles/profiles.css';
 import '../styles/profile-reviews.css';
 ---
 
-<MainLayout
-	title="Reseñas | PalCole"
-	active="perfil"
-	background="var(--color-page)"
->
-	<div class="profile-layout">
-		<ProfileSidebar active="resenas" />
-
-		<section class="profile-content">
-			<ProfileReviewsPage />
-		</section>
-	</div>
-</MainLayout>
+<ProfileLayout title="Reseñas | PalCole" activeSection="resenas">
+	<ProfileReviewsPage />
+</ProfileLayout>

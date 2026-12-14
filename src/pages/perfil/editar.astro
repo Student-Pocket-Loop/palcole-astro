@@ -1,6 +1,5 @@
 ---
-import MainLayout from '../../layouts/MainLayout.astro';
-import ProfileSidebar from '../../components/ProfileSidebar.astro';
+import ProfileLayout from '../../layouts/ProfileLayout.astro';
 import AvatarSection from '../../components/AvatarSection.astro';
 import PersonalInfoForm from '../../components/PersonalInfoForm.astro';
 import LocationSection from '../../components/LocationSection.astro';
@@ -8,15 +7,8 @@ import SecuritySection from '../../components/SecuritySection.astro';
 import '../../styles/profiles.css';
 ---
 
-<MainLayout
-	title="Editar perfil | PalCole"
-	active="perfil"
-	background="var(--color-page)"
->
-	<div class="profile-layout">
-		<ProfileSidebar active="editar" />
-
-		<section class="profile-content" aria-labelledby="edit-profile-title">
+<ProfileLayout title="Editar perfil | PalCole" activeSection="editar">
+	<section class="profile-content" aria-labelledby="edit-profile-title">
 			<h1 id="edit-profile-title">Editar perfil</h1>
 			<form id="profile-form" aria-busy="true">
 				<AvatarSection />
@@ -30,11 +22,10 @@ import '../../styles/profiles.css';
 					<button id="cancel-profile" class="button-secondary" type="button" disabled>Cancelar</button>
 				</div>
 			</form>
-		</section>
-	</div>
+	</section>
 
 	<script>
 		import { setupProfilePage } from '../../scripts/profile';
 		void setupProfilePage();
 	</script>
-</MainLayout>
+</ProfileLayout>
