@@ -1,8 +1,14 @@
 import { ApiError, getErrorMessage } from '../services/authService';
-import { fetchOwnedCatalogItems, type CatalogItem } from '../services/catalogService';
+import {
+	deleteCatalogItem,
+	fetchOwnedCatalogItems,
+	updateCatalogItem,
+	type CatalogItem,
+} from '../services/catalogService';
 import { addFavorite, isFavorite, removeFavorite } from '../services/marketService';
+import { getSellCategories } from '../services/sellService';
 import { requireUser } from '../services/tokenService';
-import type { SaleStatus } from '../types/market';
+import type { Category, ItemCondition, ListingType, SaleStatus } from '../types/market';
 import { formatPrice } from '../utils/productCard';
 import { renderSidebarRating, renderSidebarSummary } from './profileSidebar';
 
@@ -80,6 +86,8 @@ function createCatalogCard(
 	item: CatalogItem,
 	userId: number,
 	favoriteState: Map<number, boolean>,
+	onEdit: (item: CatalogItem) => void,
+	onDelete: (item: CatalogItem) => void,
 ): HTMLElement {
 	const detailUrl = `/academicItem?id=${encodeURIComponent(item.itemId)}`;
 
@@ -160,12 +168,35 @@ function createCatalogCard(
 	price.className = 'catalog-card-price';
 	price.textContent = formatPrice(item);
 
-	const action = document.createElement('a');
-	action.className = 'catalog-card-button';
-	action.href = detailUrl;
-	action.textContent = item.saleStatus === 'DISPONIBLE' ? 'Comprar' : 'Ver artículo';
+	const manageRow = document.createElement('div');
+	manageRow.className = 'catalog-card-manage';
 
-	body.append(title, price, action);
+	const editButton = document.createElement('button');
+	editButton.type = 'button';
+	editButton.className = 'catalog-action-btn';
+	editButton.textContent = 'Editar';
+	editButton.setAttribute('aria-label', `Editar ${item.title}`);
+	editButton.addEventListener('click', () => onEdit(item));
+
+	const deleteButton = document.createElement('button');
+	deleteButton.type = 'button';
+	deleteButton.className = 'catalog-action-btn is-danger';
+	deleteButton.textContent = 'Eliminar';
+	deleteButton.setAttribute('aria-label', `Eliminar ${item.title}`);
+	deleteButton.addEventListener('click', () => onDelete(item));
+
+	body.append(title, price);
+	if (item.saleStatus !== 'DISPONIBLE') {
+		const action = document.createElement('a');
+		action.className = 'catalog-card-button';
+		action.href = detailUrl;
+		action.textContent = 'Ver artículo';
+		body.append(action);
+	}
+	if (item.saleStatus === 'DISPONIBLE') {
+		manageRow.append(editButton, deleteButton);
+		body.append(manageRow);
+	}
 	card.append(media, body);
 	return card;
 }
@@ -176,14 +207,48 @@ export async function setupCatalogPage(): Promise<void> {
 	const empty = document.getElementById('catalog-empty');
 	const emptyTitle = document.getElementById('empty-title');
 	const emptyCopy = document.getElementById('empty-copy');
+	const feedback = document.getElementById('catalog-feedback');
 	const reviewsLink = document.getElementById('catalog-reviews-link');
 	const filterButtons = Array.from(
 		document.querySelectorAll<HTMLButtonElement>('.catalog-filter-pill[data-filter]'),
 	);
 
+	const editDialog = document.getElementById('catalog-edit-dialog');
+	const editForm = document.getElementById('catalog-edit-form');
+	const editTitleInput = document.getElementById('edit-title');
+	const editCategorySelect = document.getElementById('edit-category');
+	const editConditionSelect = document.getElementById('edit-condition');
+	const editListingTypeSelect = document.getElementById('edit-listing-type');
+	const editPriceInput = document.getElementById('edit-price');
+	const editDescriptionInput = document.getElementById('edit-description');
+	const editError = document.getElementById('catalog-edit-error');
+	const editSubmitButton = document.getElementById('catalog-edit-submit');
+	const editCloseButton = document.getElementById('catalog-edit-close');
+	const editCancelButton = document.getElementById('catalog-edit-cancel');
+
+	const deleteDialog = document.getElementById('catalog-delete-dialog');
+	const deleteMessage = document.getElementById('catalog-delete-message');
+	const deleteError = document.getElementById('catalog-delete-error');
+	const deleteConfirmButton = document.getElementById('catalog-delete-confirm');
+	const deleteCloseButton = document.getElementById('catalog-delete-close');
+	const deleteCancelButton = document.getElementById('catalog-delete-cancel');
+
 	if (!grid || !status || !empty) {
 		return;
 	}
+
+	const showFeedback = (message: string, isError = false) => {
+		if (!feedback) return;
+		feedback.textContent = message;
+		feedback.classList.toggle('is-error', isError);
+		feedback.hidden = false;
+	};
+
+	const hideFeedback = () => {
+		if (!feedback) return;
+		feedback.hidden = true;
+		feedback.textContent = '';
+	};
 
 	let user;
 	try {
@@ -212,6 +277,125 @@ export async function setupCatalogPage(): Promise<void> {
 	let activeFilter: SaleStatus = 'DISPONIBLE';
 	let allItems: CatalogItem[] = [];
 	const favoriteState = new Map<number, boolean>();
+	let cachedCategories: Category[] = [];
+	let editingItem: CatalogItem | null = null;
+	let deletingItem: CatalogItem | null = null;
+
+	const syncPriceFieldMode = () => {
+		if (
+			!(editListingTypeSelect instanceof HTMLSelectElement) ||
+			!(editPriceInput instanceof HTMLInputElement)
+		) {
+			return;
+		}
+		const requiresPrice = editListingTypeSelect.value === 'VENTA';
+		editPriceInput.disabled = !requiresPrice;
+		if (!requiresPrice) {
+			editPriceInput.value = '0.00';
+		}
+	};
+
+	const populateCategories = async (selectedCategoryId: number) => {
+		if (!(editCategorySelect instanceof HTMLSelectElement)) return;
+		if (cachedCategories.length === 0) {
+			cachedCategories = await getSellCategories();
+		}
+
+		editCategorySelect.replaceChildren();
+		const placeholder = document.createElement('option');
+		placeholder.value = '';
+		placeholder.disabled = true;
+		placeholder.textContent = 'Selecciona una categoría';
+		editCategorySelect.append(placeholder);
+
+		for (const category of cachedCategories) {
+			const option = document.createElement('option');
+			option.value = String(category.categoryId);
+			option.textContent = category.name;
+			editCategorySelect.append(option);
+		}
+		editCategorySelect.value = String(selectedCategoryId);
+	};
+
+	const openEditModal = async (item: CatalogItem) => {
+		if (
+			item.saleStatus !== 'DISPONIBLE' ||
+			!(editDialog instanceof HTMLDialogElement) ||
+			!(editTitleInput instanceof HTMLInputElement) ||
+			!(editConditionSelect instanceof HTMLSelectElement) ||
+			!(editListingTypeSelect instanceof HTMLSelectElement) ||
+			!(editPriceInput instanceof HTMLInputElement) ||
+			!(editDescriptionInput instanceof HTMLTextAreaElement)
+		) {
+			return;
+		}
+
+		hideFeedback();
+		editingItem = item;
+		editTitleInput.value = item.title;
+		editConditionSelect.value = item.itemCondition;
+		editListingTypeSelect.value = item.listingType;
+		editPriceInput.value =
+			item.price != null ? Number(item.price).toFixed(2) : '0.00';
+		editDescriptionInput.value = item.description;
+		syncPriceFieldMode();
+
+		if (editError) {
+			editError.hidden = true;
+			editError.textContent = '';
+		}
+
+		editDialog.showModal();
+
+		try {
+			await populateCategories(item.categoryId);
+		} catch (error) {
+			if (editError) {
+				editError.textContent = getErrorMessage(error);
+				editError.hidden = false;
+			}
+		}
+	};
+
+	const openDeleteModal = (item: CatalogItem) => {
+		if (item.saleStatus !== 'DISPONIBLE' || !(deleteDialog instanceof HTMLDialogElement)) return;
+		hideFeedback();
+		deletingItem = item;
+		if (deleteMessage) {
+			deleteMessage.textContent = `¿Seguro que quieres eliminar «${item.title}»? El artículo, sus fotos y el historial de sus reservas canceladas se eliminarán de forma permanente.`;
+		}
+		if (deleteError) {
+			deleteError.hidden = true;
+			deleteError.textContent = '';
+		}
+		deleteDialog.showModal();
+	};
+
+	editListingTypeSelect?.addEventListener('change', syncPriceFieldMode);
+
+	editCloseButton?.addEventListener('click', () => {
+		if (editDialog instanceof HTMLDialogElement) editDialog.close();
+	});
+	editCancelButton?.addEventListener('click', () => {
+		if (editDialog instanceof HTMLDialogElement) editDialog.close();
+	});
+	editDialog?.addEventListener('click', (event) => {
+		if (event.target === editDialog && editDialog instanceof HTMLDialogElement) {
+			editDialog.close();
+		}
+	});
+
+	deleteCloseButton?.addEventListener('click', () => {
+		if (deleteDialog instanceof HTMLDialogElement) deleteDialog.close();
+	});
+	deleteCancelButton?.addEventListener('click', () => {
+		if (deleteDialog instanceof HTMLDialogElement) deleteDialog.close();
+	});
+	deleteDialog?.addEventListener('click', (event) => {
+		if (event.target === deleteDialog && deleteDialog instanceof HTMLDialogElement) {
+			deleteDialog.close();
+		}
+	});
 
 	const renderGrid = () => {
 		const filtered = allItems.filter((item) => item.saleStatus === activeFilter);
@@ -239,7 +423,15 @@ export async function setupCatalogPage(): Promise<void> {
 		grid.hidden = false;
 
 		for (const item of filtered) {
-			grid.append(createCatalogCard(item, user.userId, favoriteState));
+			grid.append(
+				createCatalogCard(
+					item,
+					user.userId,
+					favoriteState,
+					(selected) => void openEditModal(selected),
+					(selected) => openDeleteModal(selected),
+				),
+			);
 		}
 	};
 
@@ -251,6 +443,149 @@ export async function setupCatalogPage(): Promise<void> {
 		setText('count-sold', String(sold));
 		setText('count-reserved', String(reserved));
 	};
+
+	if (editForm instanceof HTMLFormElement) {
+		editForm.addEventListener('submit', async (event) => {
+			event.preventDefault();
+			if (
+				editingItem?.saleStatus !== 'DISPONIBLE' ||
+				!(editDialog instanceof HTMLDialogElement) ||
+				!(editTitleInput instanceof HTMLInputElement) ||
+				!(editCategorySelect instanceof HTMLSelectElement) ||
+				!(editConditionSelect instanceof HTMLSelectElement) ||
+				!(editListingTypeSelect instanceof HTMLSelectElement) ||
+				!(editPriceInput instanceof HTMLInputElement) ||
+				!(editDescriptionInput instanceof HTMLTextAreaElement)
+			) {
+				return;
+			}
+
+			const title = editTitleInput.value.trim();
+			const categoryId = Number(editCategorySelect.value);
+			const itemCondition = editConditionSelect.value as ItemCondition;
+			const listingType = editListingTypeSelect.value as ListingType;
+			const description = editDescriptionInput.value.trim();
+			const parsedPrice =
+				listingType === 'VENTA' ? Number(editPriceInput.value.replace(',', '.')) : 0;
+
+			if (!title) {
+				if (editError) {
+					editError.textContent = 'El título es obligatorio.';
+					editError.hidden = false;
+				}
+				return;
+			}
+
+			if (!Number.isInteger(categoryId) || categoryId <= 0) {
+				if (editError) {
+					editError.textContent = 'Selecciona una categoría válida.';
+					editError.hidden = false;
+				}
+				return;
+			}
+
+			if (!description) {
+				if (editError) {
+					editError.textContent = 'La descripción es obligatoria.';
+					editError.hidden = false;
+				}
+				return;
+			}
+
+			if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+				if (editError) {
+					editError.textContent = 'Introduce un precio válido igual o mayor que 0.';
+					editError.hidden = false;
+				}
+				return;
+			}
+
+			if (editError) {
+				editError.hidden = true;
+				editError.textContent = '';
+			}
+
+			if (editSubmitButton instanceof HTMLButtonElement) {
+				editSubmitButton.disabled = true;
+				editSubmitButton.textContent = 'Guardando...';
+			}
+
+			try {
+				const updated = await updateCatalogItem(editingItem.itemId, {
+					categoryId,
+					title,
+					description,
+					price: Number(parsedPrice.toFixed(2)),
+					itemCondition,
+					listingType,
+				});
+
+				const preservedImage = updated.mainImageUrl ?? editingItem.mainImageUrl;
+				allItems = allItems.map((entry) =>
+					entry.itemId === editingItem?.itemId
+						? { ...updated, mainImageUrl: preservedImage }
+						: entry,
+				);
+				updateCounters();
+				renderGrid();
+				editDialog.close();
+				showFeedback(`Artículo «${updated.title}» actualizado correctamente.`);
+			} catch (error) {
+				if (error instanceof ApiError && error.status === 401) {
+					window.location.replace('/auth');
+					return;
+				}
+				if (editError) {
+					editError.textContent = getErrorMessage(error);
+					editError.hidden = false;
+				}
+			} finally {
+				if (editSubmitButton instanceof HTMLButtonElement) {
+					editSubmitButton.disabled = false;
+					editSubmitButton.textContent = 'Guardar cambios';
+				}
+			}
+		});
+	}
+
+	deleteConfirmButton?.addEventListener('click', async () => {
+		if (!deletingItem || !(deleteDialog instanceof HTMLDialogElement)) return;
+
+		if (deleteError) {
+			deleteError.hidden = true;
+			deleteError.textContent = '';
+		}
+		if (deleteConfirmButton instanceof HTMLButtonElement) {
+			deleteConfirmButton.disabled = true;
+			deleteConfirmButton.textContent = 'Eliminando...';
+		}
+
+		try {
+			const deletedTitle = deletingItem.title;
+			const deletedId = deletingItem.itemId;
+			await deleteCatalogItem(deletedId);
+			allItems = allItems.filter((entry) => entry.itemId !== deletedId);
+			favoriteState.delete(deletedId);
+			updateCounters();
+			renderGrid();
+			deleteDialog.close();
+			showFeedback(`Artículo «${deletedTitle}» eliminado del catálogo.`);
+		} catch (error) {
+			if (error instanceof ApiError && error.status === 401) {
+				window.location.replace('/auth');
+				return;
+			}
+			if (deleteError) {
+				deleteError.textContent = getErrorMessage(error);
+				deleteError.hidden = false;
+			}
+		} finally {
+			if (deleteConfirmButton instanceof HTMLButtonElement) {
+				deleteConfirmButton.disabled = false;
+				deleteConfirmButton.textContent = 'Eliminar artículo';
+			}
+		}
+	});
 
 	for (const button of filterButtons) {
 		button.addEventListener('click', () => {

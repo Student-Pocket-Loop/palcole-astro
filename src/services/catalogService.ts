@@ -1,9 +1,33 @@
-import type { AcademicItem, AcademicItemImage, PageResponse } from '../types/market';
+import type {
+	AcademicItem,
+	AcademicItemImage,
+	ItemCondition,
+	ListingType,
+	PageResponse,
+} from '../types/market';
 import { API_BASE_URL } from './academicItemService';
+import { ApiError } from './authService';
 import { getImageUrl } from './marketService';
+import { withAccessToken } from './tokenService';
 
 export interface CatalogItem extends AcademicItem {
 	mainImageUrl: string | null;
+}
+
+export interface UpdateCatalogItemPayload {
+	categoryId: number;
+	title: string;
+	description: string;
+	price: number;
+	itemCondition: ItemCondition;
+	listingType: ListingType;
+}
+
+interface ErrorResponseBody {
+	detail?: string;
+	message?: string;
+	error?: string;
+	errors?: Record<string, string>;
 }
 
 const PAGE_SIZE = 50;
@@ -16,6 +40,24 @@ function resolveMainImageUrl(images: AcademicItemImage[] | undefined): string | 
 	const sorted = [...images].sort((a, b) => a.position - b.position);
 	const rawUrl = sorted[0]?.imageUrl;
 	return rawUrl ? getImageUrl(rawUrl) || null : null;
+}
+
+async function parseErrorResponse(response: Response): Promise<ApiError> {
+	const body = (await response.json().catch(() => null)) as ErrorResponseBody | null;
+
+	if (body?.errors && Object.keys(body.errors).length > 0) {
+		const details = Object.values(body.errors).join(' ');
+		return new ApiError(details, response.status);
+	}
+
+	const rawMessage =
+		body?.detail ||
+		body?.message ||
+		body?.error ||
+		`La petición al servidor ha fallado (HTTP ${response.status}).`;
+
+
+	return new ApiError(rawMessage, response.status);
 }
 
 async function fetchJson<T>(path: string): Promise<T> {
@@ -31,7 +73,7 @@ async function fetchJson<T>(path: string): Promise<T> {
 	}
 
 	if (!response.ok) {
-		throw new Error(`La petición al servidor ha fallado (HTTP ${response.status}).`);
+		throw await parseErrorResponse(response);
 	}
 
 	return (await response.json()) as T;
@@ -80,4 +122,67 @@ export async function fetchOwnedCatalogItems(userId: number): Promise<CatalogIte
 			? resolveMainImageUrl(item.images)
 			: fallbackMap.get(item.itemId) ?? null,
 	}));
+}
+
+export function updateCatalogItem(
+	itemId: number,
+	payload: UpdateCatalogItemPayload,
+): Promise<CatalogItem> {
+	return withAccessToken(async (token) => {
+		let response: Response;
+		try {
+			response = await fetch(
+				`${API_BASE_URL}/academic-items/${encodeURIComponent(itemId)}`,
+				{
+					method: 'PUT',
+					headers: {
+						Accept: 'application/json',
+						'Content-Type': 'application/json',
+						Authorization: `Bearer ${token}`,
+					},
+					body: JSON.stringify(payload),
+				},
+			);
+		} catch {
+			throw new Error('No se ha podido conectar con el servidor.');
+		}
+
+		if (!response.ok) {
+			throw await parseErrorResponse(response);
+		}
+
+		const updated = (await response.json()) as AcademicItem;
+		return {
+			...updated,
+			mainImageUrl: resolveMainImageUrl(updated.images),
+		};
+	});
+}
+
+export function deleteCatalogItem(itemId: number): Promise<void> {
+	return withAccessToken(async (token) => {
+		let response: Response;
+		try {
+			response = await fetch(
+				`${API_BASE_URL}/academic-items/${encodeURIComponent(itemId)}`,
+				{
+					method: 'DELETE',
+					headers: {
+						Accept: 'application/json',
+						Authorization: `Bearer ${token}`,
+					},
+				},
+			);
+		} catch {
+			throw new Error('No se ha podido conectar con el servidor.');
+		}
+
+		if (!response.ok) {
+			const error = await parseErrorResponse(response);
+			if (error.status === 409 && /foreign key|data constraint/i.test(error.message)) {
+				throw new ApiError('El artículo tiene una transacción asociada y el servidor no permite eliminarlo.', 409);
+			}
+			throw error;
+		}
+	});
 }
