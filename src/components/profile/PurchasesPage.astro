@@ -1,0 +1,1149 @@
+---
+// Sección "Compras" del perfil del usuario autenticado.
+---
+
+<section
+	class="purchases-section"
+	id="purchasesSection"
+	aria-labelledby="purchasesHeading"
+>
+	<h1 class="purchases-title" id="purchasesHeading">Compras</h1>
+
+	<div
+		class="purchases-banner"
+		id="purchasesErrorBanner"
+		role="alert"
+		hidden
+	>
+		<p id="purchasesErrorText"></p>
+		<button
+			type="button"
+			class="purchases-banner-retry"
+			id="purchasesRetryBtn"
+		>
+			Reintentar
+		</button>
+	</div>
+
+	<p
+		class="purchases-loading"
+		id="purchasesLoading"
+		role="status"
+		aria-live="polite"
+	>
+		Cargando tus compras...
+	</p>
+
+	<div id="purchasesContent" hidden>
+		<nav
+			class="purchases-filters"
+			id="purchasesFilters"
+			aria-label="Filtrar compras por estado"
+		>
+			<a
+				href="/perfil/compras"
+				class="purchases-filter-pill is-active"
+				data-filter="todas"
+				aria-current="true"
+			>
+				Todas (<span data-count="todas">0</span>)
+			</a>
+			<a
+				href="/perfil/compras?estado=en-curso"
+				class="purchases-filter-pill"
+				data-filter="en-curso"
+			>
+				En curso (<span data-count="en-curso">0</span>)
+			</a>
+			<a
+				href="/perfil/compras?estado=completadas"
+				class="purchases-filter-pill"
+				data-filter="completadas"
+			>
+				Completadas (<span data-count="completadas">0</span>)
+			</a>
+			<a
+				href="/perfil/compras?estado=canceladas"
+				class="purchases-filter-pill"
+				data-filter="canceladas"
+			>
+				Canceladas (<span data-count="canceladas">0</span>)
+			</a>
+		</nav>
+
+		<div
+			class="purchases-summary-grid"
+			aria-label="Resumen de compras"
+		>
+			<article class="purchases-summary-card">
+				<p class="purchases-summary-label">Total gastado</p>
+				<p
+					class="purchases-summary-value is-accent"
+					id="summaryTotalSpent"
+				>
+					0,00 €
+				</p>
+			</article>
+
+			<article class="purchases-summary-card">
+				<p class="purchases-summary-label">Compras realizadas</p>
+				<p class="purchases-summary-value" id="summaryTotalCount">
+					0
+				</p>
+			</article>
+
+			<article class="purchases-summary-card">
+				<p class="purchases-summary-label">En curso</p>
+				<p
+					class="purchases-summary-value"
+					id="summaryInProgressCount"
+				>
+					0
+				</p>
+			</article>
+		</div>
+
+		<div
+			class="purchases-list"
+			id="purchasesList"
+			aria-live="polite"
+		>
+		</div>
+
+		<div class="purchases-empty" id="purchasesEmpty" hidden>
+			<p class="purchases-empty-title" id="purchasesEmptyTitle">
+				Aún no has realizado ninguna compra
+			</p>
+			<p class="purchases-empty-text" id="purchasesEmptyText">
+				Cuando reserves o compres algún artículo en el mercado,
+				aparecerá aquí su seguimiento.
+			</p>
+			<a
+				href="/market"
+				class="purchase-btn purchase-btn-primary"
+				id="purchasesEmptyCta"
+			>
+				Explorar mercado
+			</a>
+			<button
+				type="button"
+				class="purchase-btn purchase-btn-outline"
+				id="purchasesEmptyReset"
+				hidden
+			>
+				Ver todas las compras
+			</button>
+		</div>
+	</div>
+
+	<dialog
+		class="purchase-dialog"
+		id="purchaseDetailDialog"
+		aria-labelledby="detailDialogTitle"
+	>
+		<div class="purchase-dialog-inner">
+			<header class="purchase-dialog-header">
+				<h2 id="detailDialogTitle">Detalle de la compra</h2>
+				<button
+					type="button"
+					class="purchase-dialog-close"
+					id="detailDialogClose"
+					aria-label="Cerrar detalle de la compra"
+				>
+					×
+				</button>
+			</header>
+
+			<dl class="purchase-detail-list" id="detailDialogList"></dl>
+
+			<div class="purchase-dialog-actions">
+				<a
+					href="/market"
+					class="purchase-btn purchase-btn-outline"
+					id="detailSellerLink"
+				>
+					Ver vendedor
+				</a>
+				<a
+					href="/market"
+					class="purchase-btn purchase-btn-primary"
+					id="detailItemLink"
+				>
+					Ver artículo
+				</a>
+			</div>
+		</div>
+	</dialog>
+
+	<dialog
+		class="purchase-dialog"
+		id="reviewSellerDialog"
+		aria-labelledby="reviewDialogTitle"
+	>
+		<div class="purchase-dialog-inner">
+			<header class="purchase-dialog-header">
+				<h2 id="reviewDialogTitle">Valorar vendedor</h2>
+				<button
+					type="button"
+					class="purchase-dialog-close"
+					id="reviewDialogClose"
+					aria-label="Cerrar formulario de valoración"
+				>
+					×
+				</button>
+			</header>
+
+			<form class="review-form" id="reviewSellerForm" novalidate>
+				<p class="review-form-context" id="reviewFormContext"></p>
+
+				<fieldset class="review-rating-fieldset">
+					<legend>Puntuación</legend>
+					<div
+						class="review-star-picker"
+						id="reviewStarPicker"
+						role="group"
+						aria-label="Selecciona una puntuación del 1 al 5"
+					>
+						{
+							[1, 2, 3, 4, 5].map((value) => (
+								<button
+									type="button"
+									class="review-star-btn"
+									data-rating={value}
+									aria-pressed="false"
+									aria-label={`${value} ${value === 1 ? "estrella" : "estrellas"}`}
+								>
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="1.8"
+										aria-hidden="true"
+									>
+										<polygon points="12 2.5 15.09 8.76 22 9.77 17 14.64 18.18 21.52 12 18.27 5.82 21.52 7 14.64 2 9.77 8.91 8.76 12 2.5" />
+									</svg>
+								</button>
+							))
+						}
+					</div>
+				</fieldset>
+
+				<label class="review-comment-label" for="reviewCommentInput">
+					Comentario
+					<textarea
+						id="reviewCommentInput"
+						class="review-comment-input"
+						maxlength="2000"
+						placeholder="Cuéntanos cómo fue la entrega y el estado del artículo..."
+						required
+					></textarea>
+				</label>
+
+				<p
+					class="review-form-feedback"
+					id="reviewFormFeedback"
+					role="alert"
+					hidden
+				>
+				</p>
+
+				<div class="purchase-dialog-actions">
+					<button
+						type="button"
+						class="purchase-btn purchase-btn-outline"
+						id="reviewFormCancel"
+					>
+						Cancelar
+					</button>
+					<button
+						type="submit"
+						class="purchase-btn purchase-btn-primary"
+						id="reviewFormSubmit"
+					>
+						Enviar valoración
+					</button>
+				</div>
+			</form>
+		</div>
+	</dialog>
+</section>
+
+<script>
+	import type {
+		AcademicItem,
+		PublicSeller,
+		SellerReview,
+	} from "../../types/academicItem";
+	import type { User } from "../../types/auth";
+	import type {
+		MarketplaceTransactionDTO,
+		PurchaseFilter,
+		PurchaseItemView,
+	} from "../../types/purchases";
+	import {
+		createConversation,
+		fetchAcademicItem,
+		fetchPublicSeller,
+		fetchSellerReviews,
+	} from "../../services/academicItemService";
+	import { getMyConversations } from "../../services/messageService";
+	import {
+		createTransactionReview,
+		getMyTransactions,
+		getTransactionById,
+	} from "../../services/purchasesService";
+	import { requireUser } from "../../services/tokenService";
+	import {
+		computePurchaseCounts,
+		computePurchaseStats,
+		extractMemberYear,
+		filterPurchases,
+		formatEuro,
+		formatLongSpanishDate,
+		getDeliveryNote,
+		getFilterHref,
+		getPrimaryItemImageUrl,
+		getPurchaseStatusBadge,
+		parsePurchaseFilter,
+	} from "../../utils/purchases";
+	import {
+		getAverageRating,
+		getVisibleReviews,
+	} from "../../utils/sellerReviews";
+
+	const SVG_NS = "http://www.w3.org/2000/svg";
+
+	const FILTER_LABELS: Record<PurchaseFilter, string> = {
+		todas: "Todas",
+		"en-curso": "En curso",
+		completadas: "Completadas",
+		canceladas: "Canceladas",
+	};
+
+	function getElement<T extends HTMLElement>(selector: string): T {
+		const element = document.querySelector<T>(selector);
+		if (!element) {
+			throw new Error(`No se encontró el elemento requerido: ${selector}`);
+		}
+		return element;
+	}
+
+	const errorBanner = getElement<HTMLElement>("#purchasesErrorBanner");
+	const errorText = getElement<HTMLElement>("#purchasesErrorText");
+	const retryBtn = getElement<HTMLButtonElement>("#purchasesRetryBtn");
+	const loadingEl = getElement<HTMLElement>("#purchasesLoading");
+	const contentEl = getElement<HTMLElement>("#purchasesContent");
+	const filtersNav = getElement<HTMLElement>("#purchasesFilters");
+	const filterLinks = Array.from(
+		filtersNav.querySelectorAll<HTMLAnchorElement>(".purchases-filter-pill"),
+	);
+	const summaryTotalSpent = getElement<HTMLElement>("#summaryTotalSpent");
+	const summaryTotalCount = getElement<HTMLElement>("#summaryTotalCount");
+	const summaryInProgressCount = getElement<HTMLElement>(
+		"#summaryInProgressCount",
+	);
+	const purchasesList = getElement<HTMLElement>("#purchasesList");
+	const emptyState = getElement<HTMLElement>("#purchasesEmpty");
+	const emptyTitle = getElement<HTMLElement>("#purchasesEmptyTitle");
+	const emptyText = getElement<HTMLElement>("#purchasesEmptyText");
+	const emptyCta = getElement<HTMLAnchorElement>("#purchasesEmptyCta");
+	const emptyReset = getElement<HTMLButtonElement>("#purchasesEmptyReset");
+
+	const detailDialog = getElement<HTMLDialogElement>("#purchaseDetailDialog");
+	const detailDialogClose =
+		getElement<HTMLButtonElement>("#detailDialogClose");
+	const detailDialogList = getElement<HTMLElement>("#detailDialogList");
+	const detailSellerLink =
+		getElement<HTMLAnchorElement>("#detailSellerLink");
+	const detailItemLink = getElement<HTMLAnchorElement>("#detailItemLink");
+
+	const reviewDialog = getElement<HTMLDialogElement>("#reviewSellerDialog");
+	const reviewDialogClose =
+		getElement<HTMLButtonElement>("#reviewDialogClose");
+	const reviewForm = getElement<HTMLFormElement>("#reviewSellerForm");
+	const reviewFormContext = getElement<HTMLElement>("#reviewFormContext");
+	const reviewStarButtons = Array.from(
+		document.querySelectorAll<HTMLButtonElement>(".review-star-btn"),
+	);
+	const reviewCommentInput = getElement<HTMLTextAreaElement>(
+		"#reviewCommentInput",
+	);
+	const reviewFormFeedback = getElement<HTMLElement>("#reviewFormFeedback");
+	const reviewFormCancel = getElement<HTMLButtonElement>("#reviewFormCancel");
+	const reviewFormSubmit = getElement<HTMLButtonElement>("#reviewFormSubmit");
+
+	let currentUser: User | null = null;
+	let allPurchases: PurchaseItemView[] = [];
+	let activeFilter: PurchaseFilter = parsePurchaseFilter(
+		new URLSearchParams(window.location.search).get("estado"),
+	);
+	let activeReviewPurchase: PurchaseItemView | null = null;
+	let selectedRating = 0;
+
+	function showError(message: string): void {
+		errorText.textContent = message;
+		errorBanner.hidden = false;
+	}
+
+	function hideError(): void {
+		errorBanner.hidden = true;
+		errorText.textContent = "";
+	}
+
+	function createSvgStar(filled: boolean): SVGSVGElement {
+		const svg = document.createElementNS(SVG_NS, "svg");
+		svg.setAttribute("viewBox", "0 0 24 24");
+		svg.setAttribute("class", "profile-sidebar-star");
+		svg.setAttribute("fill", filled ? "currentColor" : "none");
+		svg.setAttribute("stroke", "currentColor");
+		svg.setAttribute("stroke-width", "1.8");
+		svg.setAttribute("aria-hidden", "true");
+
+		const polygon = document.createElementNS(SVG_NS, "polygon");
+		polygon.setAttribute(
+			"points",
+			"12 2.5 15.09 8.76 22 9.77 17 14.64 18.18 21.52 12 18.27 5.82 21.52 7 14.64 2 9.77 8.91 8.76 12 2.5",
+		);
+		svg.append(polygon);
+		return svg;
+	}
+
+	function renderSidebarProfile(
+		user: User,
+		reviews: SellerReview[],
+	): void {
+		const avatarEl = document.querySelector<HTMLElement>(
+			"#profileSidebarAvatar",
+		);
+		const nameEl = document.querySelector<HTMLElement>(
+			"#profileSidebarName",
+		);
+		const starsEl = document.querySelector<HTMLElement>(
+			"#profileSidebarStars",
+		);
+		const countEl = document.querySelector<HTMLElement>(
+			"#profileSidebarRatingCount",
+		);
+		const sinceEl = document.querySelector<HTMLElement>(
+			"#profileSidebarSince",
+		);
+
+		const displayName = user.username?.trim() || "Usuario";
+
+		if (avatarEl) {
+			avatarEl.textContent = displayName.charAt(0).toUpperCase();
+		}
+
+		if (nameEl) {
+			nameEl.textContent = displayName;
+		}
+
+		const visibleReviews = getVisibleReviews(reviews);
+		const average = getAverageRating(visibleReviews);
+		const rounded = average === null ? 0 : Math.round(average);
+
+		if (starsEl) {
+			starsEl.replaceChildren();
+			for (let i = 0; i < 5; i += 1) {
+				starsEl.append(createSvgStar(i < rounded));
+			}
+			starsEl.setAttribute(
+				"aria-label",
+				average === null
+					? "Sin valoraciones"
+					: `${average.toFixed(1)} de 5 estrellas`,
+			);
+		}
+
+		if (countEl) {
+			countEl.textContent = `(${visibleReviews.length})`;
+		}
+
+		const memberYear = extractMemberYear(user.createDate);
+		if (sinceEl) {
+			if (memberYear !== null) {
+				sinceEl.textContent = `Miembro desde ${memberYear}`;
+				sinceEl.hidden = false;
+			} else {
+				sinceEl.hidden = true;
+			}
+		}
+	}
+
+	function renderSummaryAndCounts(): void {
+		const counts = computePurchaseCounts(allPurchases);
+		const stats = computePurchaseStats(
+			allPurchases.map((entry) => entry.transaction),
+		);
+
+		for (const key of Object.keys(counts) as PurchaseFilter[]) {
+			const badge = filtersNav.querySelector<HTMLElement>(
+				`[data-count="${key}"]`,
+			);
+			if (badge) {
+				badge.textContent = String(counts[key]);
+			}
+		}
+
+		summaryTotalSpent.textContent = formatEuro(stats.totalSpent);
+		summaryTotalCount.textContent = String(stats.totalPurchases);
+		summaryInProgressCount.textContent = String(stats.inProgressCount);
+	}
+
+	function updateActiveFilterUI(): void {
+		for (const link of filterLinks) {
+			const isCurrent = link.dataset.filter === activeFilter;
+			link.classList.toggle("is-active", isCurrent);
+			if (isCurrent) {
+				link.setAttribute("aria-current", "true");
+			} else {
+				link.removeAttribute("aria-current");
+			}
+		}
+	}
+
+	function createThumbFallback(): HTMLSpanElement {
+		const fallback = document.createElement("span");
+		fallback.className = "purchase-thumb-fallback";
+		fallback.setAttribute("aria-hidden", "true");
+
+		const svg = document.createElementNS(SVG_NS, "svg");
+		svg.setAttribute("viewBox", "0 0 24 24");
+		svg.setAttribute("fill", "none");
+		svg.setAttribute("stroke", "currentColor");
+		svg.setAttribute("stroke-width", "1.6");
+		svg.setAttribute("stroke-linecap", "round");
+		svg.setAttribute("stroke-linejoin", "round");
+
+		const rect = document.createElementNS(SVG_NS, "rect");
+		rect.setAttribute("x", "3");
+		rect.setAttribute("y", "3");
+		rect.setAttribute("width", "18");
+		rect.setAttribute("height", "18");
+		rect.setAttribute("rx", "2");
+
+		const circle = document.createElementNS(SVG_NS, "circle");
+		circle.setAttribute("cx", "9");
+		circle.setAttribute("cy", "9");
+		circle.setAttribute("r", "2");
+
+		const path = document.createElementNS(SVG_NS, "path");
+		path.setAttribute("d", "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21");
+
+		svg.append(rect, circle, path);
+		fallback.append(svg);
+		return fallback;
+	}
+
+	function createPurchaseCard(entry: PurchaseItemView): HTMLElement {
+		const { transaction, item, seller, buyerReview } = entry;
+		const titleText =
+			item?.title?.trim() || `Artículo #${transaction.itemId}`;
+		const sellerName =
+			seller?.username?.trim() || `Usuario #${transaction.sellerId}`;
+		const formattedDate = formatLongSpanishDate(transaction.createdAt);
+		const deliveryNote = getDeliveryNote(entry);
+		const badgeInfo = getPurchaseStatusBadge(transaction.status);
+
+		const card = document.createElement("article");
+		card.className = "purchase-card";
+
+		// Miniatura
+		const thumb = document.createElement("div");
+		thumb.className = "purchase-thumb";
+		const imageUrl = getPrimaryItemImageUrl(item);
+
+		if (imageUrl) {
+			const img = document.createElement("img");
+			img.src = imageUrl;
+			img.alt = `Foto de ${titleText}`;
+			img.loading = "lazy";
+			img.addEventListener("error", () => {
+				thumb.replaceChildren(createThumbFallback());
+			});
+			thumb.append(img);
+		} else {
+			thumb.append(createThumbFallback());
+		}
+
+		// Información principal
+		const info = document.createElement("div");
+		info.className = "purchase-info";
+
+		const titleEl = document.createElement("h2");
+		titleEl.className = "purchase-item-title";
+		titleEl.textContent = titleText;
+
+		const sellerEl = document.createElement("p");
+		sellerEl.className = "purchase-meta";
+		sellerEl.textContent = `Vendedor: ${sellerName}`;
+
+		const dateEl = document.createElement("p");
+		dateEl.className = "purchase-meta";
+		dateEl.textContent = `Comprado el ${formattedDate} · ${deliveryNote}`;
+
+		const priceEl = document.createElement("p");
+		priceEl.className = "purchase-price";
+		priceEl.textContent = formatEuro(transaction.amount);
+
+		info.append(titleEl, sellerEl, dateEl, priceEl);
+
+		// Columna derecha: insignia + botones
+		const aside = document.createElement("div");
+		aside.className = "purchase-aside";
+
+		const badge = document.createElement("span");
+		badge.className = `purchase-badge is-${badgeInfo.modifier}`;
+		badge.textContent = badgeInfo.label;
+
+		const actions = document.createElement("div");
+		actions.className = "purchase-actions";
+
+		const detailBtn = document.createElement("button");
+		detailBtn.type = "button";
+		detailBtn.className =
+			transaction.status === "CANCELADO"
+				? "purchase-btn purchase-btn-outline purchase-btn-wide"
+				: "purchase-btn purchase-btn-outline";
+		detailBtn.textContent = "Ver detalle";
+		detailBtn.setAttribute(
+			"aria-label",
+			`Ver detalle de la compra ${titleText}`,
+		);
+		detailBtn.addEventListener("click", () => {
+			void openDetailDialog(entry);
+		});
+
+		actions.append(detailBtn);
+
+		if (transaction.status === "RESERVADO") {
+			const contactBtn = document.createElement("button");
+			contactBtn.type = "button";
+			contactBtn.className = "purchase-btn purchase-btn-primary";
+			contactBtn.textContent = "Contactar";
+			contactBtn.setAttribute(
+				"aria-label",
+				`Contactar con ${sellerName} sobre ${titleText}`,
+			);
+			contactBtn.addEventListener("click", () => {
+				void handleContactSeller(entry, contactBtn);
+			});
+			actions.append(contactBtn);
+		} else if (transaction.status === "COMPLETADO") {
+			if (buyerReview) {
+				const viewReviewLink = document.createElement("a");
+				viewReviewLink.className =
+					"purchase-btn purchase-btn-outline purchase-btn-wide";
+				viewReviewLink.href = `/seller-reviews?id=${encodeURIComponent(transaction.sellerId)}`;
+				viewReviewLink.textContent = "Ver valoración";
+				viewReviewLink.setAttribute(
+					"aria-label",
+					`Ver valoración enviada a ${sellerName} por ${titleText}`,
+				);
+				actions.append(viewReviewLink);
+			} else {
+				const rateBtn = document.createElement("button");
+				rateBtn.type = "button";
+				rateBtn.className = "purchase-btn purchase-btn-primary";
+				rateBtn.textContent = "Valorar vendedor";
+				rateBtn.setAttribute(
+					"aria-label",
+					`Valorar al vendedor ${sellerName} por ${titleText}`,
+				);
+				rateBtn.addEventListener("click", () => {
+					openReviewDialog(entry);
+				});
+				actions.append(rateBtn);
+			}
+		}
+
+		aside.append(badge, actions);
+		card.append(thumb, info, aside);
+		return card;
+	}
+
+	function renderPurchasesList(): void {
+		const filtered = filterPurchases(allPurchases, activeFilter);
+		purchasesList.replaceChildren();
+
+		if (allPurchases.length === 0) {
+			emptyTitle.textContent = "Aún no has realizado ninguna compra";
+			emptyText.textContent =
+				"Cuando reserves o compres algún artículo en el mercado, aparecerá aquí su seguimiento.";
+			emptyCta.hidden = false;
+			emptyReset.hidden = true;
+			emptyState.hidden = false;
+			return;
+		}
+
+		if (filtered.length === 0) {
+			emptyTitle.textContent = `No tienes compras en «${FILTER_LABELS[activeFilter]}»`;
+			emptyText.textContent =
+				"Prueba a seleccionar otro filtro para ver el resto de tu historial de compras.";
+			emptyCta.hidden = true;
+			emptyReset.hidden = false;
+			emptyState.hidden = false;
+			return;
+		}
+
+		emptyState.hidden = true;
+
+		for (const entry of filtered) {
+			purchasesList.append(createPurchaseCard(entry));
+		}
+	}
+
+	function setFilter(next: PurchaseFilter, pushHistory = true): void {
+		activeFilter = next;
+		updateActiveFilterUI();
+		renderPurchasesList();
+
+		if (pushHistory) {
+			const nextHref = getFilterHref(next);
+			if (
+				window.location.pathname + window.location.search !==
+				nextHref
+			) {
+				window.history.pushState({ estado: next }, "", nextHref);
+			}
+		}
+	}
+
+	async function handleContactSeller(
+		entry: PurchaseItemView,
+		button: HTMLButtonElement,
+	): Promise<void> {
+		if (!currentUser) return;
+
+		hideError();
+		const originalText = button.textContent || "Contactar";
+		button.disabled = true;
+		button.textContent = "Abriendo chat...";
+
+		try {
+			let existingConversationId: number | null = null;
+
+			try {
+				const conversations = await getMyConversations();
+				const match = conversations.find(
+					(conv) =>
+						Number(conv.itemId) === Number(entry.transaction.itemId) &&
+						Number(conv.buyerId) === Number(currentUser?.userId),
+				);
+				if (match) {
+					existingConversationId = match.conversationId;
+				}
+			} catch {
+				// El endpoint conversations/mine puede no estar disponible; se crea/abre con POST /conversations/.
+			}
+
+			if (existingConversationId !== null) {
+				window.location.assign(
+					`/inbox?conversationId=${encodeURIComponent(existingConversationId)}`,
+				);
+				return;
+			}
+
+			const created = await createConversation(
+				entry.transaction.itemId,
+				currentUser.userId,
+			);
+
+			if (
+				!created ||
+				created.conversationId === undefined ||
+				created.conversationId === null
+			) {
+				throw new Error(
+					"El servidor no ha devuelto un identificador de conversación válido.",
+				);
+			}
+
+			window.location.assign(
+				`/inbox?conversationId=${encodeURIComponent(created.conversationId)}`,
+			);
+		} catch (error) {
+			showError(
+				error instanceof Error
+					? error.message
+					: "No se ha podido abrir el chat con el vendedor.",
+			);
+			button.disabled = false;
+			button.textContent = originalText;
+		}
+	}
+
+	function appendDetailRow(label: string, value: string): void {
+		const row = document.createElement("div");
+		row.className = "purchase-detail-row";
+
+		const dt = document.createElement("dt");
+		dt.textContent = label;
+
+		const dd = document.createElement("dd");
+		dd.textContent = value;
+
+		row.append(dt, dd);
+		detailDialogList.append(row);
+	}
+
+	async function openDetailDialog(entry: PurchaseItemView): Promise<void> {
+		let tx: MarketplaceTransactionDTO = entry.transaction;
+
+		try {
+			tx = await getTransactionById(entry.transaction.transactionId);
+		} catch {
+			// Si falla la recarga puntual, mostramos los datos ya cargados.
+		}
+
+		const titleText = entry.item?.title?.trim() || `Artículo #${tx.itemId}`;
+		const sellerName =
+			entry.seller?.username?.trim() || `Usuario #${tx.sellerId}`;
+		const badgeInfo = getPurchaseStatusBadge(tx.status);
+
+		detailDialogList.replaceChildren();
+		appendDetailRow("Pedido", `#${tx.transactionId}`);
+		appendDetailRow("Artículo", titleText);
+		appendDetailRow("Vendedor", sellerName);
+		appendDetailRow("Estado", badgeInfo.label);
+		appendDetailRow("Importe", formatEuro(tx.amount));
+		appendDetailRow("Fecha de compra", formatLongSpanishDate(tx.createdAt));
+
+		if (tx.completedAt) {
+			appendDetailRow(
+				"Fecha de entrega",
+				formatLongSpanishDate(tx.completedAt),
+			);
+		}
+
+		if (tx.cancelledAt) {
+			appendDetailRow(
+				"Fecha de cancelación",
+				formatLongSpanishDate(tx.cancelledAt),
+			);
+		}
+
+		if (entry.seller?.educationalCenter) {
+			appendDetailRow("Punto de entrega", entry.seller.educationalCenter);
+		}
+
+		detailSellerLink.href = `/seller-profile?id=${encodeURIComponent(tx.sellerId)}`;
+		detailItemLink.href = `/academicItem?id=${encodeURIComponent(tx.itemId)}`;
+
+		if (!detailDialog.open) {
+			detailDialog.showModal();
+		}
+	}
+
+	function updateStarPicker(rating: number): void {
+		selectedRating = rating;
+
+		for (const btn of reviewStarButtons) {
+			const value = Number(btn.dataset.rating);
+			const active = value <= rating;
+			btn.classList.toggle("is-selected", active);
+			btn.setAttribute("aria-pressed", String(value === rating));
+
+			const svg = btn.querySelector("svg");
+			if (svg) {
+				svg.setAttribute("fill", active ? "currentColor" : "none");
+			}
+		}
+	}
+
+	function openReviewDialog(entry: PurchaseItemView): void {
+		activeReviewPurchase = entry;
+		const titleText =
+			entry.item?.title?.trim() ||
+			`Artículo #${entry.transaction.itemId}`;
+		const sellerName =
+			entry.seller?.username?.trim() ||
+			`Usuario #${entry.transaction.sellerId}`;
+
+		reviewFormContext.textContent = `Estás valorando a ${sellerName} por «${titleText}».`;
+		reviewCommentInput.value = "";
+		reviewFormFeedback.hidden = true;
+		reviewFormFeedback.textContent = "";
+		updateStarPicker(5);
+
+		if (!reviewDialog.open) {
+			reviewDialog.showModal();
+		}
+	}
+
+	async function submitReview(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		if (!activeReviewPurchase) return;
+
+		const comment = reviewCommentInput.value.trim();
+
+		if (selectedRating < 1 || selectedRating > 5) {
+			reviewFormFeedback.textContent =
+				"Selecciona una puntuación entre 1 y 5 estrellas.";
+			reviewFormFeedback.hidden = false;
+			return;
+		}
+
+		if (!comment) {
+			reviewFormFeedback.textContent =
+				"Escribe un comentario sobre tu experiencia.";
+			reviewFormFeedback.hidden = false;
+			reviewCommentInput.focus();
+			return;
+		}
+
+		reviewFormFeedback.hidden = true;
+		reviewFormSubmit.disabled = true;
+		reviewFormSubmit.textContent = "Enviando...";
+
+		try {
+			const createdReview = await createTransactionReview({
+				transactionId: activeReviewPurchase.transaction.transactionId,
+				rating: selectedRating,
+				comment,
+			});
+
+			activeReviewPurchase.buyerReview = createdReview;
+			reviewDialog.close();
+			renderPurchasesList();
+		} catch (error) {
+			reviewFormFeedback.textContent =
+				error instanceof Error
+					? error.message
+					: "No se ha podido enviar la valoración.";
+			reviewFormFeedback.hidden = false;
+		} finally {
+			reviewFormSubmit.disabled = false;
+			reviewFormSubmit.textContent = "Enviar valoración";
+		}
+	}
+
+	async function loadPurchasesData(user: User): Promise<void> {
+		hideError();
+		loadingEl.hidden = false;
+		contentEl.hidden = true;
+
+		try {
+			const [transactions, ownReviewsResult] = await Promise.all([
+				getMyTransactions(),
+				fetchSellerReviews(user.userId).catch(
+					() => [] as SellerReview[],
+				),
+			]);
+
+			renderSidebarProfile(user, ownReviewsResult);
+
+			const buyerTransactions = transactions.filter(
+				(tx) => Number(tx.buyerId) === Number(user.userId),
+			);
+
+			const uniqueItemIds = [
+				...new Set(buyerTransactions.map((tx) => tx.itemId)),
+			];
+			const uniqueSellerIds = [
+				...new Set(buyerTransactions.map((tx) => tx.sellerId)),
+			];
+			const completedSellerIds = [
+				...new Set(
+					buyerTransactions
+						.filter((tx) => tx.status === "COMPLETADO")
+						.map((tx) => tx.sellerId),
+				),
+			];
+
+			const [itemEntries, sellerEntries, sellerReviewEntries] =
+				await Promise.all([
+					Promise.all(
+						uniqueItemIds.map(async (itemId) => {
+							try {
+								const item = await fetchAcademicItem(
+									String(itemId),
+								);
+								return [itemId, item] as const;
+							} catch {
+								return [itemId, null] as const;
+							}
+						}),
+					),
+					Promise.all(
+						uniqueSellerIds.map(async (sellerId) => {
+							try {
+								const seller =
+									await fetchPublicSeller(sellerId);
+								return [sellerId, seller] as const;
+							} catch {
+								return [sellerId, null] as const;
+							}
+						}),
+					),
+					Promise.all(
+						completedSellerIds.map(async (sellerId) => {
+							try {
+								const reviews =
+									await fetchSellerReviews(sellerId);
+								return [sellerId, reviews] as const;
+							} catch {
+								return [sellerId, [] as SellerReview[]] as const;
+							}
+						}),
+					),
+				]);
+
+			const itemsMap = new Map<number, AcademicItem | null>(itemEntries);
+			const sellersMap = new Map<number, PublicSeller | null>(
+				sellerEntries,
+			);
+			const sellerReviewsMap = new Map<number, SellerReview[]>(
+				sellerReviewEntries,
+			);
+
+			allPurchases = buyerTransactions.map((tx) => {
+				const reviewsForSeller =
+					sellerReviewsMap.get(tx.sellerId) ?? [];
+				const buyerReview =
+					reviewsForSeller.find(
+						(review) =>
+							!review.deletedAt &&
+							Number(review.transactionId) ===
+								Number(tx.transactionId) &&
+							Number(review.reviewerId) === Number(user.userId),
+					) ?? null;
+
+				return {
+					transaction: tx,
+					item: itemsMap.get(tx.itemId) ?? null,
+					seller: sellersMap.get(tx.sellerId) ?? null,
+					buyerReview,
+				};
+			});
+
+			renderSummaryAndCounts();
+			updateActiveFilterUI();
+			renderPurchasesList();
+
+			loadingEl.hidden = true;
+			contentEl.hidden = false;
+		} catch (error) {
+			loadingEl.hidden = true;
+			showError(
+				error instanceof Error
+					? error.message
+					: "No se han podido cargar tus compras.",
+			);
+		}
+	}
+
+	function bindEvents(): void {
+		filterLinks.forEach((link, index) => {
+			link.addEventListener("click", (event) => {
+				if (
+					event.metaKey ||
+					event.ctrlKey ||
+					event.shiftKey ||
+					event.altKey
+				) {
+					return;
+				}
+				event.preventDefault();
+				const next = parsePurchaseFilter(link.dataset.filter ?? null);
+				setFilter(next, true);
+			});
+
+			link.addEventListener("keydown", (event) => {
+				if (event.key === "ArrowRight") {
+					event.preventDefault();
+					filterLinks[(index + 1) % filterLinks.length].focus();
+				} else if (event.key === "ArrowLeft") {
+					event.preventDefault();
+					filterLinks[
+						(index - 1 + filterLinks.length) % filterLinks.length
+					].focus();
+				} else if (event.key === "Home") {
+					event.preventDefault();
+					filterLinks[0].focus();
+				} else if (event.key === "End") {
+					event.preventDefault();
+					filterLinks[filterLinks.length - 1].focus();
+				}
+			});
+		});
+
+		window.addEventListener("popstate", () => {
+			const next = parsePurchaseFilter(
+				new URLSearchParams(window.location.search).get("estado"),
+			);
+			setFilter(next, false);
+		});
+
+		emptyReset.addEventListener("click", () => {
+			setFilter("todas", true);
+		});
+
+		retryBtn.addEventListener("click", () => {
+			if (currentUser) {
+				void loadPurchasesData(currentUser);
+			} else {
+				void init();
+			}
+		});
+
+		detailDialogClose.addEventListener("click", () => {
+			detailDialog.close();
+		});
+
+		detailDialog.addEventListener("click", (event) => {
+			if (event.target === detailDialog) {
+				detailDialog.close();
+			}
+		});
+
+		reviewDialogClose.addEventListener("click", () => {
+			reviewDialog.close();
+		});
+
+		reviewFormCancel.addEventListener("click", () => {
+			reviewDialog.close();
+		});
+
+		reviewDialog.addEventListener("click", (event) => {
+			if (event.target === reviewDialog) {
+				reviewDialog.close();
+			}
+		});
+
+		for (const btn of reviewStarButtons) {
+			btn.addEventListener("click", () => {
+				updateStarPicker(Number(btn.dataset.rating));
+			});
+		}
+
+		reviewForm.addEventListener("submit", (event) => {
+			void submitReview(event);
+		});
+	}
+
+	async function init(): Promise<void> {
+		hideError();
+		loadingEl.hidden = false;
+		contentEl.hidden = true;
+
+		try {
+			currentUser = await requireUser();
+		} catch (error) {
+			loadingEl.hidden = true;
+			showError(
+				error instanceof Error
+					? error.message
+					: "No se ha podido verificar tu sesión.",
+			);
+			return;
+		}
+
+		if (!currentUser) return;
+
+		await loadPurchasesData(currentUser);
+	}
+
+	bindEvents();
+	void init();
+</script>

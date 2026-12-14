@@ -1,0 +1,325 @@
+---
+import PromotionCard from './PromotionCard.astro';
+---
+
+<section class="promotions-page" aria-labelledby="promotions-title">
+	<header class="promotions-heading">
+		<h1 id="promotions-title">Promociones</h1>
+		<p>Descubre descuentos y códigos promocionales para estudiantes</p>
+	</header>
+
+	<div class="promotions-toolbar">
+		<div class="filter-group">
+			<button
+				id="filters-toggle"
+				class="filter-toggle"
+				type="button"
+				aria-controls="promotion-filters"
+				aria-expanded="true"
+			>
+				<img class="filter-icon" src="/images/Filtros.png" alt="" />
+				Filtros
+			</button>
+
+			<div id="promotion-filters" class="promotion-filters">
+				<label class="sr-only" for="discount-filter">Descuento mínimo</label>
+				<select id="discount-filter" class="filter-select">
+					<option value="">Descuento</option>
+					<option value="10">10% o más</option>
+					<option value="20">20% o más</option>
+					<option value="25">25% o más</option>
+					<option value="30">30% o más</option>
+					<option value="50">50% o más</option>
+				</select>
+
+				<label class="sr-only" for="promotion-category-filter">Categoría</label>
+				<select id="promotion-category-filter" class="filter-select">
+					<option value="">Categoría</option>
+				</select>
+
+				<button id="clear-promotion-filters" class="clear-filters" type="button">Limpiar</button>
+			</div>
+		</div>
+
+		<label class="sr-only" for="promotion-sort">Ordenar promociones</label>
+		<select id="promotion-sort" class="filter-select sort-select">
+			<option value="startDate,desc">Ordenar: Más recientes</option>
+			<option value="discountPercentage,desc">Mayor descuento</option>
+			<option value="discountPrice,asc">Menor precio</option>
+			<option value="endDate,asc">Caducan antes</option>
+		</select>
+	</div>
+
+	<p id="promotion-filter-message" class="filter-message" role="status" hidden></p>
+	<p id="promotion-message" class="promotion-message" role="status" aria-live="polite">Cargando promociones...</p>
+
+	<div id="promotion-grid" class="promotion-grid" aria-live="polite"></div>
+	<button id="load-more-promotions" class="load-more" type="button" hidden>Cargar más promociones</button>
+	<p id="copy-message" class="copy-message" role="status" aria-live="polite" hidden></p>
+	<p id="promotion-favorite-message" class="copy-message" role="status" aria-live="polite" hidden></p>
+
+	<PromotionCard />
+</section>
+
+<script>
+	import { getPromotionCategories, getPromotions } from '../../services/promotionService';
+	import { createPromotionCard, copyPromotionCode } from '../../utils/promotionCard';
+	import {
+		addFavoritePromotion,
+		isFavoritePromotion,
+		removeFavoritePromotion,
+	} from '../../services/favoritesService';
+	import { getCurrentUser } from '../../services/tokenService';
+	import { ApiError } from '../../services/authService';
+	import type { Promotion, PromotionCategory, PromotionFilters } from '../../types/promotion';
+
+	const grid = getElement<HTMLDivElement>('#promotion-grid');
+	const template = getElement<HTMLTemplateElement>('#promotion-card-template');
+	const message = getElement<HTMLParagraphElement>('#promotion-message');
+	const filterMessage = getElement<HTMLParagraphElement>('#promotion-filter-message');
+	const copyMessage = getElement<HTMLParagraphElement>('#copy-message');
+	const favoriteMessage = getElement<HTMLParagraphElement>('#promotion-favorite-message');
+	const filtersPanel = getElement<HTMLDivElement>('#promotion-filters');
+	const filtersToggle = getElement<HTMLButtonElement>('#filters-toggle');
+	const discountFilter = getElement<HTMLSelectElement>('#discount-filter');
+	const categoryFilter = getElement<HTMLSelectElement>('#promotion-category-filter');
+	const sortFilter = getElement<HTMLSelectElement>('#promotion-sort');
+	const clearFilters = getElement<HTMLButtonElement>('#clear-promotion-filters');
+	const loadMoreButton = getElement<HTMLButtonElement>('#load-more-promotions');
+
+	const pageSize = 12;
+	let page = 0;
+	let isLoading = false;
+	let requestVersion = 0;
+	let lastPage = false;
+	let categories: PromotionCategory[] = [];
+
+	const currentUserPromise = getCurrentUser()
+		.then((user) => ({ user, failed: false }))
+		.catch(() => {
+			setMessage(favoriteMessage, 'No se ha podido comprobar tu sesión.', true);
+			return { user: null, failed: true };
+		});
+
+	function getElement<T extends HTMLElement>(selector: string): T {
+		const element = document.querySelector<T>(selector);
+		if (!element) throw new Error(`No se encontró el elemento requerido: ${selector}`);
+		return element;
+	}
+
+	function setMessage(element: HTMLElement, text: string, isError = false): void {
+		element.textContent = text;
+		element.classList.toggle('message-error', isError);
+		element.hidden = !text;
+	}
+
+	function isCurrent(promotion: Promotion): boolean {
+		const now = new Date();
+		const today = [
+			now.getFullYear(),
+			String(now.getMonth() + 1).padStart(2, '0'),
+			String(now.getDate()).padStart(2, '0'),
+		].join('-');
+		return promotion.startDate <= today && promotion.endDate >= today;
+	}
+
+	async function configureFavorite(
+		button: HTMLButtonElement,
+		promotionId: number,
+	): Promise<void> {
+		const { user, failed } = await currentUserPromise;
+
+		if (!button.isConnected) return;
+
+		if (failed) {
+			button.title = 'No se ha podido comprobar tu sesión.';
+			return;
+		}
+
+		if (!user) {
+			button.disabled = false;
+			button.addEventListener('click', () => {
+				window.location.href = '/auth';
+			});
+			return;
+		}
+
+		let favorite = false;
+
+		function updateButton(): void {
+			button.setAttribute('aria-pressed', String(favorite));
+			button.setAttribute(
+				'aria-label',
+				favorite ? 'Quitar de favoritos' : 'Añadir a favoritos',
+			);
+		}
+
+		try {
+			favorite = await isFavoritePromotion(user.userId, promotionId);
+			updateButton();
+			button.disabled = false;
+		} catch {
+			button.title = 'No se ha podido consultar este favorito.';
+			setMessage(favoriteMessage, 'No se han podido cargar algunos favoritos.', true);
+			return;
+		}
+
+		button.addEventListener('click', async () => {
+			if (button.disabled) return;
+
+			button.disabled = true;
+			favoriteMessage.hidden = true;
+
+			try {
+				if (favorite) {
+					await removeFavoritePromotion(user.userId, promotionId);
+				} else {
+					await addFavoritePromotion(user.userId, promotionId);
+				}
+
+				favorite = !favorite;
+				updateButton();
+			} catch (error) {
+				if (error instanceof ApiError && error.status === 409 && !favorite) {
+					// El backend ya tenía guardada esta promoción: se deja marcada.
+					favorite = true;
+					updateButton();
+				} else if (error instanceof ApiError && error.status === 404 && favorite) {
+					// Ya no estaba en favoritos: se deja desmarcada.
+					favorite = false;
+					updateButton();
+				} else {
+					setMessage(favoriteMessage, 'No se ha podido actualizar el favorito.', true);
+				}
+			} finally {
+				button.disabled = false;
+			}
+		});
+	}
+
+	function appendPromotion(promotion: Promotion): void {
+		const card = createPromotionCard(promotion, template, categories);
+		const favoriteButton = card.querySelector<HTMLButtonElement>('.promotion-favorite')!;
+		grid.append(card);
+		void configureFavorite(favoriteButton, promotion.promotionId);
+	}
+
+	function getFilters(): PromotionFilters {
+		const filters: PromotionFilters = {
+			page,
+			size: pageSize,
+			sort: sortFilter.value,
+		};
+		if (discountFilter.value) filters.minDiscountPercentage = Number(discountFilter.value);
+		if (categoryFilter.value) filters.categoryId = Number(categoryFilter.value);
+		return filters;
+	}
+
+	async function loadPromotions(reset: boolean): Promise<void> {
+		if (isLoading && !reset) return;
+		const version = ++requestVersion;
+		if (reset) {
+			page = 0;
+			grid.replaceChildren();
+			loadMoreButton.hidden = true;
+		}
+
+		isLoading = true;
+		loadMoreButton.disabled = true;
+		setMessage(message, 'Cargando promociones...');
+
+		try {
+			const response = await getPromotions(getFilters());
+			if (version !== requestVersion) return;
+
+			const activePromotions = response.content.filter(isCurrent);
+			for (const promotion of activePromotions) appendPromotion(promotion);
+
+			lastPage = response.last;
+			loadMoreButton.hidden = lastPage;
+			if (grid.childElementCount > 0) {
+				message.hidden = true;
+			} else {
+				setMessage(
+					message,
+					lastPage
+						? 'No hay promociones vigentes con estos filtros.'
+						: 'No hay promociones vigentes en esta página. Puedes cargar más.',
+				);
+			}
+		} catch (error) {
+			if (version !== requestVersion) return;
+			setMessage(
+				message,
+				error instanceof Error ? error.message : 'No se pudieron cargar las promociones.',
+				true,
+			);
+			loadMoreButton.hidden = true;
+		} finally {
+			if (version === requestVersion) {
+				isLoading = false;
+				loadMoreButton.disabled = false;
+			}
+		}
+	}
+
+	async function loadCategories(): Promise<void> {
+		try {
+			categories = await getPromotionCategories();
+			for (const category of categories) {
+				const option = document.createElement('option');
+				option.value = String(category.categoryId);
+				option.textContent = category.name;
+				categoryFilter.append(option);
+			}
+		} catch (error) {
+			setMessage(
+				filterMessage,
+				error instanceof Error ? `No se pudieron cargar las categorías: ${error.message}` : 'No se pudieron cargar las categorías.',
+				true,
+			);
+		}
+	}
+
+	filtersToggle.addEventListener('click', () => {
+		filtersPanel.hidden = !filtersPanel.hidden;
+		filtersToggle.setAttribute('aria-expanded', String(!filtersPanel.hidden));
+	});
+
+	discountFilter.addEventListener('change', () => loadPromotions(true));
+	categoryFilter.addEventListener('change', () => loadPromotions(true));
+	sortFilter.addEventListener('change', () => loadPromotions(true));
+	clearFilters.addEventListener('click', () => {
+		discountFilter.value = '';
+		categoryFilter.value = '';
+		sortFilter.value = 'startDate,desc';
+		filterMessage.hidden = true;
+		loadPromotions(true);
+	});
+
+	loadMoreButton.addEventListener('click', () => {
+		if (!lastPage && !isLoading) {
+			page += 1;
+			loadPromotions(false);
+		}
+	});
+
+	grid.addEventListener('click', async (event) => {
+		if (!(event.target instanceof Element)) return;
+		const button = event.target.closest<HTMLButtonElement>('[data-copy-code]');
+		if (!button?.dataset.copyCode) return;
+
+		try {
+			await copyPromotionCode(button.dataset.copyCode);
+			setMessage(copyMessage, `Código ${button.dataset.copyCode} copiado al portapapeles.`);
+		} catch (error) {
+			setMessage(
+				copyMessage,
+				error instanceof Error ? `${error.message} Puedes copiarlo manualmente.` : 'No se pudo copiar el código. Puedes copiarlo manualmente.',
+				true,
+			);
+		}
+	});
+
+	void loadCategories().then(() => loadPromotions(true));
+</script>

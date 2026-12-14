@@ -1,0 +1,104 @@
+<section class="description-card card">
+	<h2>Descripción</h2>
+	<p class="description-text" id="itemDescription"></p>
+	<dl class="item-details">
+		<div class="detail-row">
+			<dt>Estado</dt>
+			<dd id="itemCondition"></dd>
+		</div>
+		<div class="detail-row">
+			<dt>Categoría</dt>
+			<dd id="itemCategory"></dd>
+		</div>
+		<div class="detail-row">
+			<dt>Modalidad</dt>
+			<dd id="listingType"></dd>
+		</div>
+		<div class="detail-row">
+			<dt>Publicado</dt>
+			<dd id="publishedAt"></dd>
+		</div>
+	</dl>
+</section>
+
+<style>
+	.card {
+		border: 1px solid var(--color-border);
+		border-radius: 8px;
+		background: var(--color-card);
+	}
+
+	.description-card {
+		padding: 16px;
+	}
+
+	.description-card h2 {
+		margin: 0 0 12px;
+		font-size: 15px;
+		font-weight: 600;
+	}
+
+	.description-text {
+		margin: 0 0 14px;
+		color: var(--color-text);
+		font-size: 12px;
+		line-height: 1.55;
+		white-space: pre-wrap;
+	}
+
+	.item-details {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin: 0;
+	}
+
+	.detail-row {
+		display: flex;
+		gap: 12px;
+		font-size: 11px;
+		line-height: 1.35;
+	}
+
+	.detail-row dt {
+		flex: 0 0 28%;
+		color: var(--color-text-secondary);
+	}
+
+	.detail-row dd {
+		margin: 0;
+		color: var(--color-text);
+		font-weight: 600;
+	}
+
+	@media (min-width: 1000px) {
+		.description-card {
+			padding: 18px;
+		}
+	}
+
+	@media (min-width: 621px) and (max-width: 760px) {
+		.description-card {
+			padding: 12px;
+		}
+
+		.description-card h2 {
+			margin-bottom: 8px;
+			font-size: 10px;
+		}
+
+		.description-text {
+			margin-bottom: 10px;
+			font-size: 8px;
+		}
+
+		.item-details {
+			gap: 5px;
+		}
+
+		.detail-row {
+			gap: 8px;
+			font-size: 8px;
+		}
+	}
+</style>
