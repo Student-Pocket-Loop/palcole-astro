@@ -8,8 +8,6 @@ dist/
 node_modules/
 
 # logs
-logs/
-*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -17,16 +15,10 @@ pnpm-debug.log*
 
 # environment variables
 .env
-.env.*
-!.env.example
+.env.production
 
-# OS-specific files
+# macOS-specific files
 .DS_Store
-Thumbs.db
 
-# IDE / editors
+# jetbrains setting folder
 .idea/
-*.iml
-
-# backend (Maven / Spring Boot)
-target/
