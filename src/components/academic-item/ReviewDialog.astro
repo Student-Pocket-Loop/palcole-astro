@@ -1,0 +1,251 @@
+---
+const stars = [1, 2, 3, 4, 5];
+---
+
+<dialog class="review-dialog" id="reviewDialog" aria-labelledby="reviewDialogTitle">
+	<header class="review-header">
+		<span class="review-emblem" aria-hidden="true">★</span>
+		<h2 id="reviewDialogTitle">Valorar al vendedor</h2>
+		<p>¿Cómo fue la entrega?</p>
+	</header>
+
+	<form id="reviewForm">
+		<fieldset class="rating">
+			<legend>Puntuación</legend>
+			<div class="rating-stars">
+				{stars.map((rating) => (
+					<label class="rating-star">
+						<input
+							type="radio"
+							name="rating"
+							value={rating}
+							aria-label={rating === 1 ? '1 estrella' : `${rating} estrellas`}
+							required
+							autofocus={rating === 1}
+						/>
+						<span class="star-outline" aria-hidden="true">☆</span>
+						<span class="star-filled" aria-hidden="true">★</span>
+					</label>
+				))}
+			</div>
+		</fieldset>
+
+		<label class="review-comment">
+			<span>Comentario</span>
+			<textarea id="reviewComment" rows="4" maxlength="2000" placeholder="Cuéntanos qué tal fue el trato con el vendedor." required></textarea>
+		</label>
+
+		<p class="review-error" id="reviewError" role="alert" hidden></p>
+
+		<div class="review-actions">
+			<button id="skipReview" type="button">Ahora no</button>
+			<button id="submitReview" class="publish-review" type="submit">Publicar valoración</button>
+		</div>
+	</form>
+</dialog>
+
+<style>
+	.review-dialog {
+		width: min(460px, calc(100% - 32px));
+		max-height: calc(100dvh - 32px);
+		box-sizing: border-box;
+		padding: 0;
+		border: 1px solid var(--color-border);
+		border-radius: 22px;
+		background: var(--color-card);
+		color: var(--color-text);
+		box-shadow: 0 16px 40px rgb(23 47 33 / 22%);
+		overscroll-behavior: contain;
+	}
+
+	.review-dialog::backdrop {
+		background: color-mix(in srgb, var(--color-page) 40%, transparent);
+		backdrop-filter: blur(7px);
+	}
+
+	.review-header {
+		display: grid;
+		justify-items: center;
+		gap: 5px;
+		padding: 22px 16px 18px;
+		border-bottom: 1px solid var(--color-border);
+		background: var(--color-mint-light);
+		text-align: center;
+	}
+
+	.review-emblem {
+		display: grid;
+		width: 48px;
+		height: 48px;
+		place-items: center;
+		margin-bottom: 4px;
+		border: 1px solid var(--color-border);
+		border-radius: 16px;
+		background: var(--color-mint);
+		color: var(--color-green-dark);
+		font-size: 24px;
+	}
+
+	h2, .review-header p {
+		margin: 0;
+	}
+
+	h2 {
+		font-size: clamp(20px, 5vw, 25px);
+	}
+
+	.review-header p {
+		color: var(--color-text-secondary);
+		font-size: 14px;
+	}
+
+	form {
+		display: grid;
+		gap: 16px;
+		padding: clamp(14px, 5vw, 24px);
+	}
+
+	.rating {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.rating legend, .review-comment > span {
+		padding: 0;
+		font-size: 14px;
+		font-weight: 700;
+	}
+
+	.rating-stars {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: clamp(5px, 2vw, 9px);
+		margin-top: 8px;
+	}
+
+	.rating-star {
+		position: relative;
+		display: grid;
+		min-height: 48px;
+		place-items: center;
+		border: 1px solid var(--color-border);
+		border-radius: 12px;
+		background: var(--color-card);
+		color: var(--color-green-dark);
+		font-size: clamp(23px, 6vw, 31px);
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	.rating-star input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: inherit;
+	}
+
+	.star-filled {
+		display: none;
+		color: var(--color-yellow-pastel);
+		-webkit-text-stroke: 1px var(--color-green-dark);
+	}
+
+	.rating-star:has(input:checked),
+	.rating-star:has(~ .rating-star input:checked) {
+		border-color: var(--color-green-primary);
+		background: var(--color-green-label);
+	}
+
+	.rating-star:has(input:checked) .star-filled,
+	.rating-star:has(~ .rating-star input:checked) .star-filled {
+		display: inline;
+	}
+
+	.rating-star:has(input:checked) .star-outline,
+	.rating-star:has(~ .rating-star input:checked) .star-outline {
+		display: none;
+	}
+
+	.rating-star:hover {
+		border-color: var(--color-green-dark);
+		background: var(--color-mint);
+	}
+
+	.rating-star:has(input:focus-visible), button:focus-visible, textarea:focus-visible {
+		outline: 2px solid var(--color-green-dark);
+		outline-offset: 2px;
+	}
+
+	.review-comment {
+		display: grid;
+		gap: 8px;
+	}
+
+	textarea, button {
+		padding: 10px 12px;
+		border: 1px solid var(--color-border);
+		border-radius: 10px;
+		background: var(--color-card);
+		color: inherit;
+		font: inherit;
+	}
+
+	textarea {
+		box-sizing: border-box;
+		width: 100%;
+		min-height: 96px;
+		resize: vertical;
+	}
+
+	textarea::placeholder {
+		color: var(--color-text-secondary);
+	}
+
+	.review-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+
+	button {
+		min-height: 42px;
+		font-size: 14px;
+		cursor: pointer;
+	}
+
+	button:disabled {
+		opacity: 0.65;
+		cursor: wait;
+	}
+
+	button:not(:disabled):hover {
+		background: var(--color-mint-light);
+	}
+
+	.publish-review {
+		border-color: var(--color-green-dark);
+		background: var(--color-green-dark);
+		color: var(--color-card);
+		font-weight: 700;
+	}
+
+	button.publish-review:not(:disabled):hover {
+		background: var(--color-logo);
+	}
+
+	.review-error {
+		margin: 0;
+		padding: 8px 10px;
+		border-radius: 8px;
+		background: var(--color-peach);
+		color: var(--color-reserved);
+		font-size: 13px;
+	}
+</style>
+

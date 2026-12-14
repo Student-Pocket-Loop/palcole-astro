@@ -34,7 +34,6 @@ export interface PublicSeller {
 	username?: string | null;
 	educationalCenter?: string | null;
 	activeItems?: MarketAcademicItem[] | null;
-	activeItemsCount?: number | null;
 }
 
 export interface SellerReview {
@@ -55,4 +54,7 @@ export interface Conversation {
 
 export interface MarketplaceTransaction {
 	transactionId: number | string;
+	itemId: number | string;
+	buyerId: number | string;
+	status: 'RESERVADO' | 'COMPLETADO' | 'CANCELADO';
 }
