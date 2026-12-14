@@ -49,11 +49,6 @@ export function renderSidebarSummary(
 		memberSince.textContent = '';
 		memberSince.hidden = true;
 	}
-
-	const reviewsLink = document.getElementById('sidebar-reviews-link');
-	if (reviewsLink instanceof HTMLAnchorElement) {
-		reviewsLink.href = `/seller-reviews?id=${encodeURIComponent(user.userId)}`;
-	}
 }
 
 export async function renderSidebarRating(userId: number): Promise<number> {
