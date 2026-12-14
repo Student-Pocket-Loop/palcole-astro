@@ -9,7 +9,7 @@
 				<span id="sellerRating">—</span>
 				<span class="seller-review-count" id="sellerReviewCount">Valoraciones no disponibles</span>
 			</p>
-			<p class="seller-listing-count" id="sellerListingCount">Artículos activos no disponibles</p>
+			<p class="seller-listing-count" id="sellerListingCount" hidden></p>
 		</div>
 	</div>
 	<a class="action-button secondary-button profile-button" id="profileLink" href="/seller-profile">Ver perfil</a>
@@ -86,6 +86,10 @@
 
 	.seller-listing-count {
 		margin: 0;
+	}
+
+	.seller-listing-count[hidden] {
+		display: none;
 	}
 
 	.action-button {

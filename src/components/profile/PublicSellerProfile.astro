@@ -9,7 +9,7 @@
 			<p id="public-profile-center" class="center"></p>
 			<div class="profile-stats">
 				<p><strong id="public-profile-rating">—</strong> <span id="public-profile-reviews">Valoraciones</span></p>
-				<p id="public-profile-listings"></p>
+				<p id="public-profile-listings" hidden></p>
 			</div>
 		</div>
 	</article>
@@ -18,6 +18,7 @@
 <script>
 	import { fetchPublicSeller, fetchSellerReviews } from '../../services/academicItemService';
 	import type { SellerReview } from '../../types/academicItem';
+	import { availableItemsLabel } from '../../utils/availableItems';
 
 	const profile = document.querySelector<HTMLElement>('#public-seller-profile');
 	const feedback = document.querySelector<HTMLParagraphElement>('#public-profile-feedback');
@@ -41,7 +42,7 @@
 	async function loadPublicProfile(id: string): Promise<void> {
 		try {
 			const [seller, reviewsResult] = await Promise.all([
-				fetchPublicSeller(id).then((value) => ({ value })),
+				fetchPublicSeller(id),
 				fetchSellerReviews(id).then((value) => ({ value })).catch(() => ({ error: true })),
 			]);
 
@@ -51,10 +52,9 @@
 			getElement<HTMLElement>('#public-profile-avatar').textContent = name.charAt(0).toUpperCase();
 			getElement<HTMLElement>('#public-profile-center').textContent =
 				seller.educationalCenter || 'Centro educativo no disponible';
-			getElement<HTMLElement>('#public-profile-listings').textContent =
-				seller.activeItemsCount != null && Number.isInteger(seller.activeItemsCount)
-					? `${seller.activeItemsCount} artículos activos`
-					: 'Artículos activos no disponibles';
+			const listings = getElement<HTMLElement>('#public-profile-listings');
+			listings.textContent = availableItemsLabel(seller.activeItems);
+			listings.hidden = !listings.textContent;
 
 			renderReviews('value' in reviewsResult ? reviewsResult.value : undefined);
 			feedback.hidden = true;

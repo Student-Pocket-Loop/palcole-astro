@@ -1,0 +1,41 @@
+<section class="profile-card" aria-labelledby="personal-title">
+	<h2 id="personal-title">Datos personales</h2>
+	<p class="card-description">Así te verán los demás estudiantes</p>
+
+	<div class="profile-grid">
+		<div class="profile-field">
+			<label for="name">Nombre</label>
+			<input id="name" name="name" type="text" maxlength="100" placeholder="Tu nombre" />
+		</div>
+		<div class="profile-field">
+			<label for="surname">Apellidos</label>
+			<input id="surname" name="surname" type="text" maxlength="100" placeholder="Tus apellidos" />
+		</div>
+		<div class="profile-field">
+			<label for="username">Nombre de usuario</label>
+			<input id="username" name="username" type="text" maxlength="100" required disabled />
+		</div>
+		<div class="profile-field">
+			<label for="phone">Teléfono (opcional)</label>
+			<input id="phone" name="phone" type="tel" maxlength="30" placeholder="+34 600 000 000" />
+		</div>
+		<div class="profile-field full">
+			<div class="field-label-row">
+				<label for="email">Correo del centro</label>
+				<span id="email-verified-badge" class="verified-badge" hidden>
+					<svg viewBox="0 0 16 16" aria-hidden="true">
+						<circle cx="8" cy="8" r="6.5" />
+						<path d="m5.2 8.2 1.9 1.9 3.7-3.8" />
+					</svg>
+					Verificado
+				</span>
+			</div>
+			<input id="email" name="email" type="email" maxlength="150" required disabled />
+		</div>
+		<div class="profile-field full">
+			<label for="bio">Sobre ti</label>
+			<textarea id="bio" name="bio" maxlength="200" placeholder="Cuéntales a otros estudiantes qué estudias o qué material buscas..."></textarea>
+			<span id="bio-counter" class="field-hint">0/200 caracteres</span>
+		</div>
+	</div>
+</section>
