@@ -44,6 +44,8 @@ import '../../styles/my-catalog.css';
 				</a>
 			</nav>
 
+			<p id="catalog-feedback" class="catalog-feedback" role="status" aria-live="polite" hidden></p>
+
 			<p id="catalog-status" class="catalog-status" role="status" aria-live="polite">
 				Cargando tu catálogo...
 			</p>
@@ -56,6 +58,147 @@ import '../../styles/my-catalog.css';
 
 			<div id="catalog-grid" class="catalog-grid" hidden></div>
 	</section>
+
+	<dialog
+		id="catalog-edit-dialog"
+		class="catalog-dialog"
+		aria-labelledby="catalog-edit-title"
+	>
+		<form id="catalog-edit-form" class="catalog-dialog-form" novalidate>
+			<header class="catalog-dialog-header">
+				<h2 id="catalog-edit-title">Editar artículo</h2>
+				<button
+					type="button"
+					class="catalog-dialog-close"
+					id="catalog-edit-close"
+					aria-label="Cerrar diálogo de edición"
+				>
+					×
+				</button>
+			</header>
+
+			<div class="catalog-dialog-body">
+				<label class="catalog-dialog-field">
+					<span>Título</span>
+					<input
+						id="edit-title"
+						name="title"
+						type="text"
+						maxlength="150"
+						required
+					/>
+				</label>
+
+				<div class="catalog-dialog-row">
+					<label class="catalog-dialog-field">
+						<span>Categoría</span>
+						<select id="edit-category" name="categoryId" required>
+							<option value="" disabled>Selecciona una categoría</option>
+						</select>
+					</label>
+
+					<label class="catalog-dialog-field">
+						<span>Estado</span>
+						<select id="edit-condition" name="itemCondition" required>
+							<option value="NUEVO">Nuevo</option>
+							<option value="COMO_NUEVO">Como nuevo</option>
+							<option value="USADO">Usado</option>
+							<option value="DETERIORADO">Deteriorado</option>
+						</select>
+					</label>
+				</div>
+
+				<div class="catalog-dialog-row">
+					<label class="catalog-dialog-field">
+						<span>Tipo de publicación</span>
+						<select id="edit-listing-type" name="listingType" required>
+							<option value="VENTA">Venta</option>
+							<option value="INTERCAMBIO">Intercambio</option>
+							<option value="REGALO">Regalo</option>
+						</select>
+					</label>
+
+					<label class="catalog-dialog-field">
+						<span>Precio (€)</span>
+						<input
+							id="edit-price"
+							name="price"
+							type="number"
+							min="0"
+							max="999999.99"
+							step="0.01"
+							required
+						/>
+					</label>
+				</div>
+
+				<label class="catalog-dialog-field">
+					<span>Descripción</span>
+					<textarea
+						id="edit-description"
+						name="description"
+						rows="4"
+						required
+					></textarea>
+				</label>
+
+				<p id="catalog-edit-error" class="catalog-dialog-error" role="alert" hidden></p>
+			</div>
+
+			<footer class="catalog-dialog-actions">
+				<button type="button" class="catalog-dialog-btn" id="catalog-edit-cancel">
+					Cancelar
+				</button>
+				<button
+					type="submit"
+					class="catalog-dialog-btn is-primary"
+					id="catalog-edit-submit"
+				>
+					Guardar cambios
+				</button>
+			</footer>
+		</form>
+	</dialog>
+
+	<dialog
+		id="catalog-delete-dialog"
+		class="catalog-dialog catalog-dialog-sm"
+		aria-labelledby="catalog-delete-title"
+	>
+		<div class="catalog-dialog-form">
+			<header class="catalog-dialog-header">
+				<h2 id="catalog-delete-title">Eliminar artículo</h2>
+				<button
+					type="button"
+					class="catalog-dialog-close"
+					id="catalog-delete-close"
+					aria-label="Cerrar confirmación de borrado"
+				>
+					×
+				</button>
+			</header>
+
+			<div class="catalog-dialog-body">
+				<p id="catalog-delete-message" class="catalog-delete-message">
+					¿Seguro que quieres eliminar este artículo? Esta acción no se puede deshacer.
+				</p>
+				<p id="catalog-delete-error" class="catalog-dialog-error" role="alert" hidden></p>
+			</div>
+
+			<footer class="catalog-dialog-actions">
+				<button type="button" class="catalog-dialog-btn" id="catalog-delete-cancel">
+					Cancelar
+				</button>
+				<button
+					type="button"
+					class="catalog-dialog-btn is-danger"
+					id="catalog-delete-confirm"
+				>
+					Eliminar artículo
+				</button>
+			</footer>
+		</div>
+	</dialog>
 
 	<script>
 		import { setupCatalogPage } from '../../scripts/catalog';
